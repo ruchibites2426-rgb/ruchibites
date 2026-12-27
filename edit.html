@@ -3,18 +3,21 @@
 <title>Edit the Ruchi Bites menu</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Ramabhadra&family=Mulish:wght@400..800&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-main{max-width:720px}
+main{max-width:720px!important}main p,main ol{margin:0 0 14px}main ol{padding-left:22px}main a{color:var(--acc)}#rows h2{font-size:28px;margin:26px 0 10px}
+form{display:block}.note{color:var(--soft);font-size:14.5px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f label{font-weight:600;font-size:14.5px}
+main button{min-height:48px;border-radius:var(--round);padding:10px 22px;font-weight:700}.add{background:var(--acc);color:var(--accink)}
 .row{border:1px solid var(--line);background:var(--card);border-radius:18px;margin:8px 0;padding:0 14px}
 .row summary{min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;font-weight:700}
-.row .f{margin:0 0 14px}.row img{border-radius:14px;max-height:220px;object-fit:contain;background:var(--bg)}
-.quiet{background:none;color:var(--red);border:1px solid var(--line)}
-.ck{display:flex;gap:10px;align-items:center}.ck input{width:22px;min-height:22px;margin:0}
+.row .f{margin:0 0 14px}.row input:not([type=checkbox]),.row textarea{background:var(--bg)}.row img{border-radius:14px;max-height:220px;object-fit:contain;background:var(--bg)}
+.quiet{background:none;color:var(--bad);border:1px solid var(--line)}
+.ck{display:flex;gap:10px;align-items:center}.f .ck input{appearance:auto;accent-color:var(--acc);width:22px;min-height:22px;margin:0}
 .save{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
-.save button{width:100%;background:var(--leaf);color:#fff}button:disabled{opacity:.55}
-.msg{color:var(--red);font-weight:700;margin:0 0 6px}li{margin-bottom:10px}
+.save button{width:100%;background:var(--acc);color:var(--accink)}button:disabled{opacity:.55}
+.msg{color:var(--acc);font-weight:700;margin:0 0 6px}li{margin-bottom:10px}
 </style></head><body>
 <main class="w">
 <h1 style="font-size:40px;margin-top:24px">Edit menu</h1>

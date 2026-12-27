@@ -15,5 +15,6 @@ You can also edit `menu.json` here on GitHub. Use `null` as the price for "Price
 - `index.html`: the order page
 - `edit.html`: the menu editor for the owner
 - `menu.json`: the menu
+- `app.js`: the cart and WhatsApp order
 - `style.css`: colours and layout
 - `img/`: pictures
