@@ -278,7 +278,7 @@ $('tabs').innerHTML = groups
   )
   .join('');
 const card = (m) =>
-  `<article class="k"><div class="pv ${m.wide ? 'wide' : ''}">${m.wide ? `<img class="bl" src="${esc(m.photo)}" alt="" loading="lazy">` : ''}${pic(m).replace('<img', '<img class="fr"')}${m.tag ? `<span class="tg">${esc(m.tag)}</span>` : ''}</div><div class="b"><div class="nm"><h3>${nameBtn(m)}</h3>${mark(m)}</div><p>${esc(m.d)}</p><span class="sp"></span>${qty(m, m.p == null ? 'Add · price on request' : 'Add · ' + rs(m.p))}</div></article>`;
+  `<article class="k"><div class="pv ${m.wide ? 'wide' : ''}">${pic(m)}${m.tag ? `<span class="tg">${esc(m.tag)}</span>` : ''}</div><div class="b"><div class="nm"><h3>${nameBtn(m)}</h3>${mark(m)}</div><p>${esc(m.d)}</p><span class="sp"></span>${qty(m, m.p == null ? 'Add · price on request' : 'Add · ' + rs(m.p))}</div></article>`;
 $('menu').innerHTML = groups
   .map(
     (g) =>
