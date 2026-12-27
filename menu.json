@@ -1,0 +1,106 @@
+[
+  {
+    "id": "snacks",
+    "title": "Snacks and sweets",
+    "subtitle": "Crispy, traditional and made to order",
+    "items": [
+      {
+        "name": "Snacks Trial Pack",
+        "price": 199,
+        "details": "6 items: sakinalu, chekkalu, boondi, murukulu, garijelu, gavvalu",
+        "photo": "img/snacks-trial.jpg",
+        "wholePhoto": true,
+        "drawing": "mix"
+      },
+      {
+        "name": "Special Snacks Combo",
+        "price": 599,
+        "details": "250 g each of boondi, murukulu, gavvalu, rose flowers and ribbon pakodi",
+        "photo": "img/snacks-combo.jpg",
+        "wholePhoto": true,
+        "drawing": "spiral"
+      },
+      {
+        "name": "Flax Seed Laddu",
+        "price": null,
+        "details": "Homemade flax seed laddus",
+        "photo": "img/flax-laddu.jpg",
+        "drawing": "laddu"
+      }
+    ]
+  },
+  {
+    "id": "powders",
+    "title": "Powders and pickles",
+    "subtitle": "Ground and jarred at home",
+    "items": [
+      {
+        "name": "Podulu Trial Pack",
+        "price": 99,
+        "details": "6 spice powders: karivepaku, idli, kandi, flaxseed, munagaku karam and sambar podi",
+        "photo": "img/podi.jpg",
+        "illustration": true,
+        "drawing": "podi"
+      },
+      {
+        "name": "Chicken Pickle",
+        "price": null,
+        "details": "Homemade chicken pickle",
+        "nonVeg": true,
+        "photo": "img/chicken-pickle.jpg",
+        "drawing": "jar"
+      }
+    ]
+  },
+  {
+    "id": "party",
+    "title": "Party food",
+    "subtitle": "Full meals for your gathering",
+    "items": [
+      {
+        "name": "Veg Party Combo",
+        "price": 6000,
+        "details": "Bagara rice, white rice, guttivankaya curry, aloo kurma, gobi 65, sambar, raita and a sweet",
+        "label": "Serves 10",
+        "photo": "img/veg-party.jpg",
+        "illustration": true,
+        "drawing": "thali"
+      },
+      {
+        "name": "Party Combo",
+        "price": 8500,
+        "details": "Bagara rice, white rice, mutton curry, chicken curry, chicken fry, sambar, raita and a sweet",
+        "label": "Serves 10",
+        "nonVeg": true,
+        "photo": "img/party.jpg",
+        "illustration": true,
+        "drawing": "feast"
+      }
+    ]
+  },
+  {
+    "id": "ayyappa",
+    "title": "Ayyappa special",
+    "subtitle": "Prepared for Swamy bhiksha",
+    "items": [
+      {
+        "name": "Ayyappa Bhojanam",
+        "price": 6999,
+        "details": "White rice, pulihora, palakura pappu, sambar, curry, fry, mirchi bajji, pachadi, papad, burelu and curd",
+        "label": "Serves 20",
+        "photo": "img/bhojanam.jpg",
+        "illustration": true,
+        "drawing": "leaf"
+      },
+      {
+        "name": "Ayyappa Alpaharam",
+        "price": 5999,
+        "details": "Idli, vada, chutney, sambar, poori, upma and more",
+        "label": "Serves 20",
+        "photo": "img/alpaharam.jpg",
+        "illustration": true,
+        "drawing": "tiffin"
+      }
+    ]
+  }
+]
