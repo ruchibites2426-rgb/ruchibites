@@ -18,6 +18,7 @@ const groups = menu
   .map((g) => ({
     id: g.id,
     title: g.title,
+    sub: g.subtitle,
     items: g.items
       .filter((m) => !m.hidden)
       .map((m) => ({
@@ -271,18 +272,25 @@ addEventListener('storage', (e) => {
   }
 });
 
+for (const d of document.querySelectorAll('[data-t]')) d.innerHTML = `<span>${esc(d.dataset.t)}</span>`.repeat(12);
 $('tabs').innerHTML = groups
-  .map(
-    (g) =>
-      `<a data-nav href="#${g.id}" aria-label="${esc(g.title)}"><img src="${esc(g.items.at(-1).photo)}" alt="">${esc(g.title.split(' ')[0])}</a>`,
-  )
+  .map((g) => `<a data-nav href="#${g.id}" aria-label="${esc(g.title)}">${esc(g.title.split(' ')[0])}</a>`)
   .join('');
-const card = (m) =>
-  `<article class="k"><div class="pv ${m.wide ? 'wide' : ''}">${pic(m)}${m.tag ? `<span class="tg">${esc(m.tag)}</span>` : ''}</div><div class="b"><div class="nm"><h3>${nameBtn(m)}</h3>${mark(m)}</div><p>${esc(m.d)}</p><span class="sp"></span>${qty(m, m.p == null ? 'Add · price on request' : 'Add · ' + rs(m.p))}</div></article>`;
+const pr = (m) => `<span class="pr ${m.p == null ? 'r' : ''}">${price(m)}</span>`;
+const card = (m, k) =>
+  `<article class="c ${k}"><div class="ph">${pic(m)}</div><h3>${nameBtn(m)}</h3><p class="it">${esc(m.d)}</p><div class="k">${mark(m)}${esc(m.tag || (m.nv ? 'Non-veg' : 'Veg'))}</div>${pr(m)}${qty(m, 'Add')}</article>`;
+const row = (m) =>
+  `<article class="l"><h3>${nameBtn(m)} ${mark(m)}</h3><p class="it">${esc(m.d)}</p>${pr(m)}${qty(m, 'Add')}</article>`;
+// a long section shows its first items as picture cards and the rest as a short list
 $('menu').innerHTML = groups
-  .map(
-    (g) =>
-      `<section id="${g.id}"><div class="w sec"><h2>${esc(g.title)}</h2></div><div class="w tr">${g.items.map(card).join('')}</div></section>`,
-  )
+  .map((g) => {
+    const long = g.items.length > 6,
+      a = long ? g.items.slice(0, 5) : g.items,
+      s = a.filter((m) => !m.wide),
+      odd = s.length % 2 ? s.at(-1) : 0;
+    return `<section id="${g.id}"><div class="sec"><h2><span>${esc(g.title)}</span></h2><p class="it">${esc(g.sub)}</p></div><div class="g">${a.map((m) => card(m, m.wide ? 'wide' : m === odd ? 'last' : '')).join('')}</div>${long ? `<div class="rows">${g.items.slice(5).map(row).join('')}</div>` : ''}</section>`;
+  })
   .join('');
+// top links to a section that has no items go to the menu instead
+for (const a of document.querySelectorAll('header a[href^="#"]')) if (!document.querySelector(a.hash)) a.href = '#menu';
 start();
