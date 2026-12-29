@@ -770,3 +770,94 @@ body {
     grid-column: 1;
   }
 }
+
+/* Larger text and touch targets */
+body {
+  font-size: 18px;
+}
+button,
+input,
+textarea {
+  font-size: 18px;
+}
+#tabs a {
+  font-size: clamp(16px, 4.6vw, 19px);
+  padding: 17px 2px 13px;
+}
+.q button {
+  min-width: 54px;
+  min-height: 54px;
+}
+.q .step {
+  font-size: 30px;
+}
+.q b {
+  min-width: 28px;
+  font-size: 20px;
+}
+.c .add,
+.l .add {
+  padding: 0 28px;
+  font-size: 19px;
+}
+.vg {
+  width: 22px;
+  height: 22px;
+}
+.vg::after {
+  width: 10px;
+  height: 10px;
+}
+.c h3,
+.l h3 {
+  font-size: 23px;
+}
+.c .it,
+.l .it {
+  font-size: 18px;
+}
+.k,
+.nt,
+#sum small,
+#it .meta,
+form label {
+  font-size: 16.5px;
+}
+.pr,
+.l .pr {
+  font-size: 22px;
+}
+.pr.r {
+  font-size: 18px;
+}
+.pill {
+  min-height: 58px;
+  font-size: 19px;
+}
+.x {
+  width: 52px;
+  height: 52px;
+  font-size: 28px;
+}
+input:not([type='radio']),
+textarea {
+  min-height: 56px;
+}
+.wa {
+  min-height: 62px;
+  font-size: 20px;
+}
+#cart {
+  min-height: 68px;
+  font-size: 18px;
+}
+#it .chips li,
+.foot {
+  font-size: 17px;
+}
+.foot a {
+  padding-block: 10px;
+}
+.foot .cr {
+  font-size: 15px;
+}
