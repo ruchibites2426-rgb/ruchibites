@@ -16,6 +16,10 @@ try {
     `<div class="w"><h2>The menu did not load</h2><p>Reload the page, or <a href="https://wa.me/${WHATSAPP}">order on WhatsApp</a>.</p></div>`;
   throw x;
 }
+// PIN codes we know near the kitchen, with rough straight-line km; without the file any PIN code is accepted
+const area = await fetch('delivery.json', { cache: 'no-cache' })
+  .then((r) => (r.ok ? r.json() : null))
+  .catch(() => null);
 const groups = menu
   .map((g) => ({
     id: g.id,
@@ -60,9 +64,10 @@ document.body.insertAdjacentHTML(
 <label>Name<input id="name" maxlength="100" autocomplete="name"></label><label>Phone<input id="phone" type="tel" maxlength="25" autocomplete="tel"></label>
 <label>Needed on<input id="due" type="date"></label><label>Time<input id="time" type="time"></label>
 <label class="full">Delivery address<textarea id="address" rows="3" maxlength="500" autocomplete="street-address" placeholder="House number, street, area and a landmark"></textarea></label>
-<label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092"></label>
+<label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092" aria-describedby="pinM"></label>
+<p class="full" id="pinM" role="status"></p>
 <label class="full">Note<textarea id="memo" rows="2" maxlength="500" placeholder="Less spicy, changes to items…"></textarea></label></form>
-<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver to your address. The delivery charge depends on the distance, and we add it when we reply on WhatsApp with your payment QR code.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
+<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver ${area ? `within ${area.maxKm} km of ${area.from}` : 'to your address'}. The delivery charge depends on the distance, and we add it when we reply on WhatsApp with your payment QR code.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
 <p id="err" role="alert"></p><a class="wa" id="go" target="_blank" rel="noopener">Place order</a></div></dialog>
 <dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Press send in WhatsApp</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Your order <b id="okR"></b> is ready in WhatsApp. Press send there, and we reply with the amount and a payment QR code.</p><p id="okA"><a class="wa" id="again" target="_blank" rel="noopener">Open WhatsApp again</a></p></div></dialog>`,
 );
@@ -159,6 +164,28 @@ function saveOrder() {
       .catch((x) => (tries ? setTimeout(send, 3000, tries - 1) : console.error('Order not saved', x)));
   send(3);
 }
+function pinProblem() {
+  const pin = val('pin');
+  if (!/^[1-9]\d{5}$/.test(pin)) return 'Add your 6 digit PIN code.';
+  if (!area) return '';
+  const [place, km] = area.pins[pin] || [];
+  const limit = `We deliver only within ${area.maxKm} km of ${area.from}.`;
+  if (!place)
+    return /^50[01]/.test(pin)
+      ? `We do not know PIN code ${pin}. Please check it. ${limit}`
+      : `PIN code ${pin} is outside our delivery area. Please check it. ${limit}`;
+  if (km > area.maxKm) return `${pin} is ${place}, about ${km} km away. ${limit}`;
+  return '';
+}
+// tells the customer under the PIN code box as soon as six digits are in
+function drawPin() {
+  const pin = val('pin'),
+    bad = pinProblem(),
+    known = area?.pins[pin];
+  $('pinM').textContent = pin.length < 6 ? '' : bad || (known ? `${pin} is ${known[0]}. We deliver there.` : '');
+  $('pinM').className = 'full ' + (bad ? 'no' : 'yes');
+  $('pin').setAttribute('aria-invalid', pin.length >= 6 && !!bad);
+}
 function missing() {
   if (!count()) return 'Choose at least one item.';
   if (!val('name')) return 'Add your name.';
@@ -166,8 +193,7 @@ function missing() {
   if (!val('due')) return 'Choose the day you need it.';
   if (val('due') < today) return 'Choose today or a later day.';
   if (val('address').length < 10) return 'Add your full delivery address.';
-  if (!/^[1-9]\d{5}$/.test(val('pin'))) return 'Add your 6 digit PIN code.';
-  return '';
+  return pinProblem();
 }
 const save = () => {
   try {
@@ -221,6 +247,7 @@ function draw() {
   $('ask').textContent = all.some((m, i) => cart[i] && m.p == null) ? 'Plus items whose price will be confirmed.' : '';
   $('cart').hidden = !n;
   $('cT').textContent = `${n} ${n === 1 ? 'item' : 'items'} · ${rs(total())}`;
+  drawPin();
   const bad = missing();
   if (bad) $('go').removeAttribute('href');
   else {
@@ -337,6 +364,7 @@ addEventListener('storage', (e) => {
   }
 });
 
+if (area) $('range').textContent = `Within ${area.maxKm} km`;
 for (const d of document.querySelectorAll('[data-t]')) d.innerHTML = `<span>${esc(d.dataset.t)}</span>`.repeat(12);
 $('tabs').innerHTML = groups
   .map((g) => `<a data-nav href="#${g.id}" aria-label="${esc(g.title)}">${esc(g.title.split(' ')[0])}</a>`)
