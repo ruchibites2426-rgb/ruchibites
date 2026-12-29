@@ -34,9 +34,13 @@ Open https://ruchibites2426-rgb.github.io/ruchibites/orders.html and sign in. Th
 
 Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-config.js` says which project, and `firestore.rules` holds the rules to paste in Firebase. If the config is `null`, customers can only send the order on WhatsApp.
 
-## Payment link
+## Asking for payment
 
-"Send in WhatsApp" opens the customer's chat with the amount, the UPI ID and a link to `pay.html`, which shows the QR code. The orders page saves a small record with the amount and the saved UPI ID, and the link opens that record. Only the owner can write one, so a made-up link cannot point to someone else's account. It needs the `payments` part of `firestore.rules`; without it, the message goes out without the link.
+"Send in WhatsApp" opens the customer's chat with the amount and the UPI ID as text. "Share the QR picture instead" sends a picture whose QR code has the amount filled in.
+
+## Phone alerts
+
+The orders page can show a "Turn on phone alerts" button (`alerts.js`, `alerts-sw.js`). It appears once `alertKey` in `firebase-config.js` has the public Web Push key from Firebase. Each phone's id is saved in `settings/alerts`, and a Google Apps Script outside this repository would send the alerts.
 
 ## Files
 
@@ -46,7 +50,6 @@ Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-confi
 - `menu.json`: the menu
 - `delivery.json`: the PIN codes and the delivery limit
 - `app.js`: the cart and placing an order
-- `pay.html`, `pay.js`: the customer's payment page
 - `qrcard.js`: draws the payment picture
 - `distance.js`: the distance sum
 - `qrcode.mjs`: QR code library ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, MIT)

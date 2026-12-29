@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@600;700;800&family=Newsreader:ital,wght@1,400;1,500&family=Nunito:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261229a">
+<link rel="stylesheet" href="style.css?v=20261229c">
 <style>
 main{max-width:760px!important;padding-bottom:60px}main a{color:var(--acc)}h1{font-size:40px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}
@@ -38,15 +38,15 @@ select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;
 <p id="none" hidden>Order saving is not set up yet.</p>
 <section id="login" hidden><p style="margin-bottom:14px">This page is only for the owner.</p>
 <form id="loginF"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><p class="msg" id="loginM" role="alert"></p><button class="btn">Sign in</button></form></section>
-<section id="app" hidden><div class="tabs" id="tabs" role="group" aria-label="Show orders"></div><p class="msg" id="appM" role="status"></p><div id="list"></div><p><button type="button" class="btn line" id="out">Sign out</button></p></section>
+<section id="app" hidden><div class="tabs" id="tabs" role="group" aria-label="Show orders"></div><p class="msg" id="appM" role="status"></p><div id="list"></div><div id="bell" hidden><p class="msg" id="bellM" role="status"></p><p><button type="button" class="btn" id="bellB">Turn on phone alerts</button></p></div><p><button type="button" class="btn line" id="out">Sign out</button></p></section>
 </main>
 <dialog id="qr" aria-labelledby="qrH"><div class="sh"><div class="hd"><h2 id="qrH">Ask for payment</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <p id="qrA" class="soft" style="margin-top:10px"></p><form id="amtF" class="two"><label>Items ₹<input id="amt" type="number" min="1" step="1" inputmode="numeric"></label><label>Delivery charge ₹<input id="del" type="number" min="0" step="1" inputmode="numeric" placeholder="0 if free"></label></form>
 <canvas id="cv" width="1080" height="1500" role="img" aria-label="Payment QR code"></canvas>
 <p class="msg" id="qrM" role="alert"></p>
 <button type="button" class="btn" id="chat">Send in WhatsApp</button>
-<p class="soft" style="margin-top:12px">Opens the chat with <b id="who"></b>. <span id="linkM"></span></p>
-<button type="button" class="btn line" id="share">Share the QR picture instead</button></div></dialog>
+<p class="soft" style="margin-top:12px">Opens the chat with <b id="who"></b>. The message has the amount and your UPI ID, and the customer types the amount.</p>
+<button type="button" class="btn line" id="share">Share the QR picture instead</button><p class="soft" style="margin-top:8px">With the QR picture, the amount is already filled in when they scan it.</p></div></dialog>
 <dialog id="ship" aria-labelledby="shipH"><div class="sh"><div class="hd"><h2 id="shipH">Book delivery</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <p style="margin-top:10px"><b id="shipA"></b></p><p class="soft" id="shipD"></p><p id="shipP"></p>
 <p class="msg good" id="shipM" role="status"></p>
@@ -55,5 +55,5 @@ select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;
 <p class="soft" style="margin-top:12px">Each button copies the address and opens the app or its Play Store page. If the Play Store opens, press Open. Then paste the address and check the price before you book.</p></div></dialog>
 <dialog id="set" aria-labelledby="setH"><div class="sh"><div class="hd"><h2 id="setH">Your UPI ID</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <form id="setF"><p class="soft">Payment QR codes use this. Check it carefully, because the money goes to this ID.</p><label>UPI ID<input id="vpa" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="name@bank" required></label><label>Name shown to customers<input id="payee" maxlength="50" required></label><p class="msg" id="setM" role="alert"></p><button class="btn">Save</button></form></div></dialog>
-<script type="module" src="orders.js?v=20261229a"></script>
+<script type="module" src="orders.js?v=20261229c"></script>
 </body></html>

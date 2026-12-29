@@ -1,7 +1,8 @@
 // Owner's orders page: sign in, see orders as they arrive, send a payment QR code and mark orders paid.
-import { firebaseConfig } from './firebase-config.js?v=20261229a';
-import { drawCard } from './qrcard.js?v=20261229a';
-import { kmFrom, readArea } from './distance.js?v=20261229a';
+import { firebaseConfig } from './firebase-config.js?v=20261229c';
+import { setUpAlerts } from './alerts.js?v=20261229c';
+import { drawCard } from './qrcard.js?v=20261229c';
+import { kmFrom, readArea } from './distance.js?v=20261229c';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => '&#' + x.charCodeAt(0) + ';');
@@ -39,6 +40,7 @@ async function startFirebase() {
     $('login').hidden = !!user;
     $('app').hidden = $('pay').hidden = !user;
     if (user) listen();
+    if (user) setUpAlerts(app, fs, db).catch((x) => console.error(x));
   });
   $('loginF').onsubmit = async (e) => {
     e.preventDefault();
@@ -107,7 +109,7 @@ async function listen() {
     ),
     fs.onSnapshot(fs.doc(db, 'settings', 'pay'), (s) => (pay = s.data() || null), failed),
   ];
-  fetch('delivery.json?v=20261229a')
+  fetch('delivery.json?v=20261229c')
     .then(readArea)
     .then((a) => ((area = a), draw()))
     .catch(() => {});
@@ -121,10 +123,6 @@ async function listen() {
 const change = async (order, fields) => {
   try {
     await fs.updateDoc(fs.doc(db, 'orders', order.ref), fields);
-    // a paid or cancelled order should not be paid again through its old link
-    const state = { asked: 'open', paid: 'paid', done: 'paid', cancelled: 'cancelled' }[fields.status];
-    if (state && order.delivery != null && order.amount != null)
-      fs.updateDoc(payDoc(payId(order.ref, order.amount, order.delivery)), { state }).catch(() => {});
   } catch {
     $('appM').textContent = 'That change was not saved. Try again.';
   }
@@ -357,7 +355,6 @@ function askPayment(o) {
   $('del').value = o.delivery ?? '';
   $('qrA').textContent = `Deliver to: ${o.address}, PIN ${o.pin}. ${distance(o)}.`;
   $('who').textContent = `${o.name}, ${o.phone}`;
-  linkId = '';
   $('qr').showModal();
   drawQr();
 }
@@ -372,7 +369,6 @@ async function drawQr() {
     still = () => current?.ref === ref && amount() === n && rupees('del') === delivery;
   picture = null;
   $('chat').disabled = $('share').disabled = true;
-  $('linkM').textContent = '';
   cv.hidden = !n;
   $('qrM').textContent = n
     ? ''
@@ -380,11 +376,9 @@ async function drawQr() {
       ? 'Type the delivery charge. Type 0 if it is free.'
       : 'Type the amount for the items.';
   if (!n) return;
+  $('chat').disabled = false;
   await drawCard(cv, { ...pay, ref, items: rupees('amt'), delivery }, still);
   if (!still()) return;
-  $('linkM').textContent = 'Getting the payment link ready…';
-  // wait until the typing stops, so half-typed amounts are not saved
-  setTimeout(() => still() && makeLink(still), 600);
   cv.toBlob((blob) => {
     if (!still()) return;
     picture = new File([blob], `payment-${ref}.png`, { type: 'image/png' });
@@ -396,48 +390,9 @@ $('amt').oninput = $('del').oninput = drawQr;
 $('amtF').onsubmit = (e) => e.preventDefault();
 const payText = (next) =>
   `Hello ${current.name}, thank you for your order ${current.ref}.\nItems: ${rs(rupees('amt'))}\nDelivery charge: ${rs(rupees('del'))}\nTotal to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\n${next}Send us a screenshot after you pay.\nRuchi Bites`;
-// A web page cannot put a picture in a chosen chat, so the message has a link to the QR code instead.
-// The link only names a record that the owner's page saved. Customers can open a record but only the owner
-// can write one, so nobody can make a link that asks for money to another UPI ID.
-const payId = (ref, items, delivery) => `${ref}-${items}-${delivery}`;
-const payDoc = (id) => fs.doc(db, 'payments', id);
-const publish = (ref, items, delivery) =>
-  fs.setDoc(payDoc(payId(ref, items, delivery)), {
-    ref,
-    items,
-    delivery,
-    vpa: pay.vpa,
-    payee: pay.payee,
-    state: 'open',
-  });
-let linkId = '';
-// saves the record for the amount on screen; without it the message goes out with the UPI ID only
-async function makeLink(still) {
-  const items = rupees('amt'),
-    delivery = rupees('del'),
-    id = payId(current.ref, items, delivery);
-  if (linkId !== id) {
-    linkId = '';
-    try {
-      await Promise.race([
-        publish(current.ref, items, delivery),
-        new Promise((_, no) => setTimeout(no, 6000, new Error('slow'))),
-      ]);
-      if (!still()) return;
-      linkId = id;
-    } catch (x) {
-      console.error('Payment link not saved', x);
-      if (!still()) return;
-    }
-  }
-  $('linkM').textContent = linkId
-    ? 'The message has a link. The customer taps it and sees this QR code and a Pay button with the amount filled in.'
-    : 'The payment link could not be made, so the message has only the amount and your UPI ID.';
-  $('chat').disabled = false;
-}
+// A web page cannot put a picture in a chosen chat, so this message has the amount and the UPI ID as text.
 $('chat').onclick = () => {
-  const link = new URL(`pay.html?p=${linkId}`, location.href.split(/[?#]/)[0]).href;
-  whatsapp(current, payText(linkId ? `Tap to pay ${rs(amount())}: ${link}\n` : 'Please pay to the UPI ID above. '));
+  whatsapp(current, payText('Please pay to the UPI ID above. '));
   asked();
 };
 // the QR picture goes with the amount as its caption; the picture shows the amount too, in case an app drops the caption
@@ -483,9 +438,6 @@ $('setF').onsubmit = async (e) => {
   try {
     await fs.setDoc(fs.doc(db, 'settings', 'pay'), { vpa, payee });
     pay = { vpa, payee };
-    // links already sent follow the new UPI ID
-    for (const o of orders)
-      if (o.status === 'asked' && o.amount != null) publish(o.ref, o.amount, o.delivery || 0).catch(() => {});
     $('set').close();
     if (current) askPayment(current);
   } catch {
