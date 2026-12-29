@@ -1,8 +1,8 @@
 // Owner's orders page: sign in, see orders as they arrive, send a payment QR code and mark orders paid.
-import { firebaseConfig } from './firebase-config.js?v=20261229c';
-import { setUpAlerts } from './alerts.js?v=20261229c';
-import { drawCard } from './qrcard.js?v=20261229c';
-import { kmFrom, readArea } from './distance.js?v=20261229c';
+import { firebaseConfig } from './firebase-config.js?v=20261229d';
+import { setUpAlerts } from './alerts.js?v=20261229d';
+import { drawCard } from './qrcard.js?v=20261229d';
+import { kmFrom, readArea } from './distance.js?v=20261229d';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => '&#' + x.charCodeAt(0) + ';');
@@ -109,7 +109,7 @@ async function listen() {
     ),
     fs.onSnapshot(fs.doc(db, 'settings', 'pay'), (s) => (pay = s.data() || null), failed),
   ];
-  fetch('delivery.json?v=20261229c')
+  fetch('delivery.json?v=20261229d')
     .then(readArea)
     .then((a) => ((area = a), draw()))
     .catch(() => {});

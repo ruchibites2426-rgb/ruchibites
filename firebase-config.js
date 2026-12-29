@@ -9,4 +9,4 @@ export const firebaseConfig = {
 };
 // Public key for phone alerts: Firebase > Project settings > Cloud Messaging > Web Push certificates.
 // While this is empty, the orders page does not offer phone alerts.
-export const alertKey = '';
+export const alertKey = 'BMxgia6wqpzdNtkn-ZxPjWg8zsxPxxUXSS_POaMUPRyyu1NFvu53Jzj6diUevDo5yF6wfiZXTGvpO5LJa8AXss0';
