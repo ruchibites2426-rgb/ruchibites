@@ -1,6 +1,6 @@
 // "Turn on phone alerts" on the orders page. Saves this phone's id in settings/alerts, which only the owner can read.
 // The Google script that watches for new orders sends an alert to every id in that list.
-import { alertKey } from './firebase-config.js?v=20261229e';
+import { alertKey } from './firebase-config.js?v=20261229f';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'rb-alert-phone'; // the id this phone saved last

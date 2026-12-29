@@ -1,5 +1,5 @@
 // The payment picture: QR code, amount and UPI ID. Used by the orders page and the customer's payment page.
-import qrcode from './qrcode.mjs?v=20261229e';
+import qrcode from './qrcode.mjs?v=20261229f';
 
 const rs = (n) => '₹' + n.toLocaleString('en-IN');
 export const upiLink = ({ vpa, payee, ref, items, delivery }) =>

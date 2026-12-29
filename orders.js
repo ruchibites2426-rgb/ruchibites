@@ -1,8 +1,8 @@
 // Owner's orders page: sign in, see orders as they arrive, send a payment QR code and mark orders paid.
-import { firebaseConfig } from './firebase-config.js?v=20261229e';
-import { setUpAlerts } from './alerts.js?v=20261229e';
-import { drawCard } from './qrcard.js?v=20261229e';
-import { kmFrom, readArea } from './distance.js?v=20261229e';
+import { firebaseConfig } from './firebase-config.js?v=20261229f';
+import { setUpAlerts } from './alerts.js?v=20261229f';
+import { drawCard } from './qrcard.js?v=20261229f';
+import { kmFrom, readArea } from './distance.js?v=20261229f';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => '&#' + x.charCodeAt(0) + ';');
@@ -109,7 +109,7 @@ async function listen() {
     ),
     fs.onSnapshot(fs.doc(db, 'settings', 'pay'), (s) => (pay = s.data() || null), failed),
   ];
-  fetch('delivery.json?v=20261229e')
+  fetch('delivery.json?v=20261229f')
     .then(readArea)
     .then((a) => ((area = a), draw()))
     .catch(() => {});
@@ -222,6 +222,7 @@ const ICONS = {
   map: icon(
     '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
   ),
+  ship: icon('<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h4l3-8h-3M16 9l2 5M4 11h5"/>'),
   copy: icon('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H3V3h12v2"/>'),
 };
 const STEPS = ['new', 'asked', 'paid', 'done'];
@@ -257,8 +258,8 @@ function card(o) {
 ${step < 0 ? '' : `<div class="steps" aria-hidden="true">${STEPS.map((_, k) => `<i class="${k <= step ? 'on' : ''}"></i>`).join('')}</div>`}
 <div class="t"><h3>${esc(o.name)}</h3><span class="amt">${needsPrice(o) ? 'Set price' : rs(amountOf(o))}</span></div>
 <p class="due">${esc(when(o))}</p>
-<div class="tiles"><a href="tel:+${tel}">${ICONS.call}Call</a><a href="https://wa.me/${tel}" target="_blank" rel="noopener">${ICONS.chat}Chat</a><a href="${esc(roadLink(o))}" target="_blank" rel="noopener">${ICONS.map}Map</a><button type="button" data-do="copy">${ICONS.copy}<span role="status">Copy address</span></button></div>
-<div class="box"><p>${esc(o.address)}, PIN ${esc(o.pin)}</p><p class="soft">${esc(distance(o))}</p></div>
+<div class="tiles"><a href="tel:+${tel}">${ICONS.call}Call</a><a href="https://wa.me/${tel}" target="_blank" rel="noopener">${ICONS.chat}Chat</a><a href="${esc(roadLink(o))}" target="_blank" rel="noopener">${ICONS.map}Map</a><button type="button" data-do="ship">${ICONS.ship}Deliver</button></div>
+<div class="box"><p>${esc(o.address)}, PIN ${esc(o.pin)}</p><p class="soft">${esc(distance(o))}</p><button type="button" class="cp" data-do="copy">${ICONS.copy}<span role="status">Copy address</span></button></div>
 <ul>${itemsOf(o)
     .map(
       (m) =>
@@ -296,6 +297,7 @@ $('list').onclick = (e) => {
   if (act === 'ask') askPayment(o);
   if (act === 'paid') change(o, { status: 'paid', paidAt: fs.serverTimestamp() });
   if (act === 'copy') copyAddress(o, e.target.closest('[data-do]').querySelector('span'));
+  if (act === 'ship') openShip(o);
   if (act === 'cancel') change(o, { status: 'cancelled' });
   if (act === 'back') change(o, { status: 'new' });
   if (act === 'done') change(o, { status: 'done' });
@@ -306,7 +308,7 @@ $('list').onclick = (e) => {
     );
 };
 
-// for pasting into any delivery app
+// for pasting into a courier's or any other app
 async function copyAddress(o, label) {
   try {
     await navigator.clipboard.writeText(`${o.address}, ${o.pin}`);
@@ -317,6 +319,47 @@ async function copyAddress(o, label) {
     $('appM').textContent = 'Copying did not work. Press and hold the address to copy it.';
   }
 }
+
+// delivery apps: a web page cannot see which are installed or book in them, so it opens them with the address copied
+function openShip(o) {
+  const spot = spotOf(o),
+    full = `${o.address}, ${o.pin}`,
+    drop = new URLSearchParams({ action: 'setPickup', pickup: 'my_location' });
+  if (spot) {
+    drop.set('dropoff[latitude]', spot[0]);
+    drop.set('dropoff[longitude]', spot[1]);
+  }
+  drop.set('dropoff[formatted_address]', full);
+  const store = (id) => `https://play.google.com/store/apps/details?id=${id}`;
+  $('shipA').textContent = full;
+  $('shipD').textContent = distance(o) + '.';
+  $('shipP').textContent = `${o.name}, ${o.phone}`;
+  $('shipM').textContent = '';
+  $('shipL').innerHTML = [
+    ['Porter', store('com.theporter.android.customerapp')],
+    ['Rapido', store('com.rapido.passenger')],
+    ['Uber', `https://m.uber.com/ul/?${drop}`],
+    ['Other apps on this phone', `geo:${spot ? spot.join(',') : '0,0'}?q=${encodeURIComponent(placeOf(o))}`],
+  ]
+    .map(
+      ([name, url]) =>
+        `<a class="btn" href="${esc(url)}"${url.startsWith('geo') ? '' : ' target="_blank" rel="noopener"'} data-copy="shipA">${name}</a>`,
+    )
+    .join('');
+  $('shipN').dataset.text = '+' + phoneOf(o);
+  $('ship').showModal();
+}
+$('ship').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy],[data-text]');
+  if (!b) return;
+  const text = b.dataset.text || $('shipA').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('shipM').textContent = b.dataset.text ? 'Phone number copied.' : 'Address copied. Paste it as the drop place.';
+  } catch {
+    $('shipM').textContent = 'Copying did not work. Press and hold the text above to copy it.';
+  }
+});
 
 // payment QR code
 function askPayment(o) {
