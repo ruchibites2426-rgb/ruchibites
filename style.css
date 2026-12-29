@@ -861,3 +861,19 @@ textarea {
 .foot .cr {
   font-size: 15px;
 }
+#pinM {
+  margin-top: -6px;
+  font-weight: 700;
+}
+#pinM:empty {
+  display: none;
+}
+#pinM.no {
+  color: var(--bad);
+}
+#pinM.yes {
+  color: #9fe0b4;
+}
+input[aria-invalid='true'] {
+  border-color: var(--bad) !important;
+}
