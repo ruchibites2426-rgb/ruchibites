@@ -15,15 +15,14 @@ service cloud.firestore {
     match /orders/{ref} {
       allow read, update, delete: if owner();
       allow create: if ref.matches('^RB-[A-Z0-9]{6}$')
-        && request.resource.data.keys().hasOnly(['name', 'phone', 'due', 'time', 'branch', 'how', 'address', 'note', 'items', 'total', 'status', 'createdAt'])
-        && request.resource.data.keys().hasAll(['name', 'phone', 'due', 'branch', 'how', 'items', 'total', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'due', 'time', 'address', 'pin', 'note', 'items', 'total', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'phone', 'due', 'address', 'pin', 'items', 'total', 'status', 'createdAt'])
         && text(request.resource.data.name, 100) && request.resource.data.name.size() > 0
         && text(request.resource.data.phone, 25) && request.resource.data.phone.size() >= 10
         && text(request.resource.data.due, 10)
         && text(request.resource.data.get('time', ''), 5)
-        && request.resource.data.branch in ['Boduppal', 'Kukatpally']
-        && request.resource.data.how in ['Pickup', 'Delivery']
-        && text(request.resource.data.get('address', ''), 500)
+        && text(request.resource.data.address, 500) && request.resource.data.address.size() >= 10
+        && request.resource.data.pin is string && request.resource.data.pin.matches('^[1-9][0-9]{5}$')
         && text(request.resource.data.get('note', ''), 500)
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100

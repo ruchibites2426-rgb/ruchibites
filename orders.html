@@ -8,7 +8,7 @@
 <style>
 main{max-width:760px!important;padding-bottom:60px}main a{color:var(--acc)}h1{font-size:40px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}
-form{display:grid;gap:12px;grid-template-columns:1fr}
+form{display:grid;gap:12px;grid-template-columns:1fr}form.two{grid-template-columns:1fr 1fr}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:99px;font-weight:800;text-decoration:none;background:var(--acc);color:var(--accink)!important}
 .line{background:none;color:var(--ink)!important;border:1.5px solid var(--line)}
 #tabs.tabs{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;max-width:none;margin:0 0 16px;padding:0}.tabs button{min-height:46px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);font-weight:700}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -28,7 +28,7 @@ select{display:block;font:inherit;font-size:16px;min-height:46px;margin-top:4px;
 <section id="app" hidden><div class="tabs" id="tabs" role="group" aria-label="Show orders"></div><p class="msg" id="appM" role="status"></p><div id="list"></div><p><button type="button" class="btn line" id="out">Sign out</button></p></section>
 </main>
 <dialog id="qr" aria-labelledby="qrH"><div class="sh"><div class="hd"><h2 id="qrH">Ask for payment</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
-<form id="amtF"><label>Amount to pay ₹<input id="amt" type="number" min="1" step="1" inputmode="numeric" required></label></form>
+<p id="qrA" class="soft" style="margin-top:10px"></p><form id="amtF" class="two"><label>Items ₹<input id="amt" type="number" min="1" step="1" inputmode="numeric"></label><label>Delivery charge ₹<input id="del" type="number" min="0" step="1" inputmode="numeric" placeholder="0 if free"></label></form>
 <canvas id="cv" width="640" height="800" role="img" aria-label="Payment QR code"></canvas>
 <p class="msg" id="qrM" role="alert"></p>
 <button type="button" class="btn" id="chat">1. Send amount in WhatsApp</button><button type="button" class="btn" id="share">2. Share QR picture</button>

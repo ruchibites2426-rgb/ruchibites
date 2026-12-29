@@ -92,7 +92,8 @@ const change = async (order, fields) => {
 };
 const itemsOf = (o) => (Array.isArray(o.items) ? o.items : []);
 const needsPrice = (o) => itemsOf(o).some((m) => m.price == null);
-const amountOf = (o) => o.amount ?? o.total;
+// what the customer pays: the items, as saved or as the owner corrected them, plus delivery
+const amountOf = (o) => (o.amount ?? o.total) + (o.delivery || 0);
 // a customer's browser sends the prices, so compare them with the menu before asking for money
 const differs = (o) =>
   menuPrices &&
@@ -132,7 +133,7 @@ function card(o) {
     o.createdAt?.toDate?.().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) || 'just now';
   return `<article class="o" data-ref="${esc(o.ref)}"><div class="t"><h2>${esc(o.name)}</h2><span class="amt">${needsPrice(o) && o.amount == null ? 'Set price' : rs(amountOf(o))}</span></div>
 <p class="soft">${esc(o.ref)} · placed ${esc(placed)}</p>
-<p><b>Needed ${esc(day(o.due))}${o.time ? ', ' + esc(o.time) : ''}</b><br>${esc(o.how)}, ${esc(o.branch)}${o.address ? '<br>' + esc(o.address) : ''}</p>
+<p><b>Needed ${esc(day(o.due))}${o.time ? ', ' + esc(o.time) : ''}</b><br>${esc(o.address)}, PIN ${esc(o.pin)}</p>
 <p><a href="tel:+${phoneOf(o)}">${esc(o.phone)}</a> · <a href="https://wa.me/${phoneOf(o)}" target="_blank" rel="noopener">WhatsApp chat</a></p>
 <ul>${itemsOf(o)
     .map(
@@ -140,6 +141,7 @@ function card(o) {
         `<li><span>${esc(m.qty)} × ${esc(m.name)}</span><span>${m.price == null ? 'Set price' : rs(m.price * m.qty)}</span></li>`,
     )
     .join('')}</ul>
+<p>${o.delivery == null ? 'Delivery charge not added yet' : `Delivery charge ${rs(o.delivery)}`}</p>
 ${o.note ? `<p>Note: ${esc(o.note)}</p>` : ''}${differs(o) ? '<p class="warn">The prices in this order are different from your menu. Check the amount.</p>' : ''}
 <div class="acts">${main || ''}<label>Status<select data-status>${Object.entries(STATUS)
     .map(([k, t]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${t}</option>`)
@@ -175,11 +177,15 @@ $('list').onclick = (e) => {
 function askPayment(o) {
   current = o;
   if (!pay?.vpa) return openSettings();
-  $('amt').value = needsPrice(o) && o.amount == null ? '' : amountOf(o) || '';
+  $('amt').value = needsPrice(o) && o.amount == null ? '' : (o.amount ?? o.total) || '';
+  $('del').value = o.delivery ?? '';
+  $('qrA').textContent = `Deliver to: ${o.address}, PIN ${o.pin}`;
   $('qr').showModal();
   drawQr();
 }
-const amount = () => (Number.isInteger(+$('amt').value) && +$('amt').value > 0 ? +$('amt').value : 0);
+// whole rupees, or null while a box is empty or wrong
+const rupees = (id) => (/^\d{1,6}$/.test($(id).value) ? Number($(id).value) : null);
+const amount = () => (rupees('amt') && rupees('del') != null ? rupees('amt') + rupees('del') : 0);
 async function drawQr() {
   const cv = $('cv'),
     n = amount(),
@@ -187,7 +193,11 @@ async function drawQr() {
   picture = null;
   $('chat').disabled = $('share').disabled = true;
   cv.hidden = !n;
-  $('qrM').textContent = n ? '' : 'Type the full amount for this order.';
+  $('qrM').textContent = n
+    ? ''
+    : rupees('amt')
+      ? 'Type the delivery charge. Type 0 if it is free.'
+      : 'Type the amount for the items.';
   if (!n) return;
   const code = qrcode(0, 'M');
   code.addData(
@@ -222,13 +232,13 @@ async function drawQr() {
     $('share').disabled = false;
   });
 }
-const asked = () => change(current, { status: 'asked', amount: amount() });
-$('amt').oninput = drawQr;
+const asked = () => change(current, { status: 'asked', amount: rupees('amt'), delivery: rupees('del') });
+$('amt').oninput = $('del').oninput = drawQr;
 $('amtF').onsubmit = (e) => e.preventDefault();
 $('chat').onclick = () => {
   whatsapp(
     current,
-    `Hello ${current.name}, thank you for your order ${current.ref}.\nAmount to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\nPlease scan the QR code we send next. If your app does not accept the QR picture, pay to the UPI ID above. Send us a screenshot after you pay.\nRuchi Bites`,
+    `Hello ${current.name}, thank you for your order ${current.ref}.\nItems: ${rs(rupees('amt'))}\nDelivery charge: ${rs(rupees('del'))}\nTotal to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\nPlease scan the QR code we send next. If your app does not accept the QR picture, pay to the UPI ID above. Send us a screenshot after you pay.\nRuchi Bites`,
   );
   asked();
 };

@@ -59,11 +59,10 @@ document.body.insertAdjacentHTML(
 <form id="f" novalidate>
 <label>Name<input id="name" maxlength="100" autocomplete="name"></label><label>Phone<input id="phone" type="tel" maxlength="25" autocomplete="tel"></label>
 <label>Needed on<input id="due" type="date"></label><label>Time<input id="time" type="time"></label>
-<fieldset class="full"><legend>Branch</legend><div class="seg"><label><input type="radio" name="branch" id="b1" value="Boduppal" checked><span>Boduppal</span></label><label><input type="radio" name="branch" id="b2" value="Kukatpally"><span>Kukatpally</span></label></div></fieldset>
-<fieldset class="full"><legend>How you get it</legend><div class="seg"><label><input type="radio" name="how" id="h1" value="Pickup" checked><span>Pickup</span></label><label><input type="radio" name="how" id="h2" value="Delivery"><span>Delivery</span></label></div></fieldset>
-<label class="full" id="addrL" hidden>Delivery address<textarea id="address" rows="2" maxlength="500" autocomplete="street-address"></textarea></label>
+<label class="full">Delivery address<textarea id="address" rows="3" maxlength="500" autocomplete="street-address" placeholder="House number, street, area and a landmark"></textarea></label>
+<label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092"></label>
 <label class="full">Note<textarea id="memo" rows="2" maxlength="500" placeholder="Less spicy, changes to items…"></textarea></label></form>
-<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">Transport is paid by the customer. We reply on WhatsApp with a payment QR code.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
+<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver to your address. The delivery charge depends on the distance, and we add it when we reply on WhatsApp with your payment QR code.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
 <p id="err" role="alert"></p><a class="wa" id="go" target="_blank" rel="noopener">Place order</a></div></dialog>
 <dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Press send in WhatsApp</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Your order <b id="okR"></b> is ready in WhatsApp. Press send there, and we reply with the amount and a payment QR code.</p><p id="okA"><a class="wa" id="again" target="_blank" rel="noopener">Open WhatsApp again</a></p></div></dialog>`,
 );
@@ -77,7 +76,7 @@ const d0 = new Date(),
     '-',
   );
 $('due').min = today;
-const val = (i) => (i === 'branch' || i === 'how' ? $('f').elements[i].value : $(i).value).replace(/\s+/g, ' ').trim();
+const val = (i) => $(i).value.replace(/\s+/g, ' ').trim();
 // each order gets its own number, which is also its name in the database, so pressing twice can't save it twice
 const newRef = () =>
   'RB-' +
@@ -92,15 +91,17 @@ function msg() {
     'Needed on: ' + val('due').split('-').reverse().join('-'),
   ];
   if (val('time')) L.push('Time: ' + val('time'));
-  L.push('Branch: ' + val('branch'), 'Delivery: ' + val('how'));
-  if (val('how') === 'Delivery') L.push('Address: ' + val('address'));
+  L.push('Delivery address: ' + val('address') + ', PIN ' + val('pin'));
   L.push('Items:');
   all.forEach(
     (m, i) => cart[i] && L.push(`- ${cart[i]} x ${m.n} = ${m.p == null ? 'price to confirm' : rs(m.p * cart[i])}`),
   );
   L.push(
-    'Total: ' + rs(total()) + (all.some((m, i) => cart[i] && m.p == null) ? ' + items with price to confirm' : ''),
+    'Items total: ' +
+      rs(total()) +
+      (all.some((m, i) => cart[i] && m.p == null) ? ' + items with price to confirm' : ''),
   );
+  L.push('Delivery charge: to be added by distance');
   if (val('memo')) L.push('Note: ' + val('memo'));
   return L.join('\n');
 }
@@ -131,9 +132,8 @@ function saveOrder() {
             phone: text(val('phone')),
             due: text(val('due')),
             time: text(val('time')),
-            branch: text(val('branch')),
-            how: text(val('how')),
-            address: text(val('how') === 'Delivery' ? val('address') : ''),
+            address: text(val('address')),
+            pin: text(val('pin')),
             note: text(val('memo')),
             items: { arrayValue: { values: items } },
             total: int(total()),
@@ -165,7 +165,8 @@ function missing() {
   if (val('phone').replace(/\D/g, '').length < 10) return 'Add a 10 digit phone number.';
   if (!val('due')) return 'Choose the day you need it.';
   if (val('due') < today) return 'Choose today or a later day.';
-  if (val('how') === 'Delivery' && !val('address')) return 'Add the delivery address.';
+  if (val('address').length < 10) return 'Add your full delivery address.';
+  if (!/^[1-9]\d{5}$/.test(val('pin'))) return 'Add your 6 digit PIN code.';
   return '';
 }
 const save = () => {
@@ -178,9 +179,7 @@ const save = () => {
             .filter((e) => e[1])
             .map(([i, n]) => [all[i].n, n]),
         ),
-        form: Object.fromEntries(
-          ['name', 'phone', 'address', 'due', 'time', 'memo', 'branch', 'how'].map((i) => [i, val(i)]),
-        ),
+        form: Object.fromEntries(['name', 'phone', 'address', 'due', 'time', 'memo', 'pin'].map((i) => [i, val(i)])),
       }),
     );
   } catch {}
@@ -193,9 +192,7 @@ function load() {
       const i = all.findIndex((m) => m.n === n);
       if (i >= 0) cart[i] = q;
     }
-    for (const [k, v] of Object.entries(s.form || {}))
-      if (k === 'branch' || k === 'how') $('f').elements[k].value = v;
-      else if (v) $(k).value = v;
+    for (const [k, v] of Object.entries(s.form || {})) if (v && $(k)) $(k).value = v;
   } catch {}
 }
 
@@ -220,11 +217,10 @@ function draw() {
       ? `<button type="button" class="step" data-d="-1" aria-label="One less ${nm}">−</button><b>${k}</b><button type="button" class="step" data-d="1" aria-label="One more ${nm}">+</button>`
       : `<button type="button" class="add" data-d="1" aria-label="Add ${nm}">${esc(q.dataset.l)}</button>`;
   }
-  $('tot').innerHTML = `<span>Total</span><span>${rs(total())}</span>`;
+  $('tot').innerHTML = `<span>Items total</span><span>${rs(total())}</span>`;
   $('ask').textContent = all.some((m, i) => cart[i] && m.p == null) ? 'Plus items whose price will be confirmed.' : '';
   $('cart').hidden = !n;
   $('cT').textContent = `${n} ${n === 1 ? 'item' : 'items'} · ${rs(total())}`;
-  $('addrL').hidden = val('how') !== 'Delivery';
   const bad = missing();
   if (bad) $('go').removeAttribute('href');
   else {
