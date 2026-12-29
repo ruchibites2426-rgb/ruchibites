@@ -1,7 +1,7 @@
 // Customer's payment page, opened from the WhatsApp message: pay.html?p=RB-XXXXXX-<items>-<delivery>
 // Amount and UPI ID come from a record that only the owner can write (see firestore.rules), never from the link.
-import { firebaseConfig } from './firebase-config.js';
-import { drawCard, upiLink } from './qrcard.js';
+import { firebaseConfig } from './firebase-config.js?v=20261229a';
+import { drawCard, upiLink } from './qrcard.js?v=20261229a';
 
 const $ = (id) => document.getElementById(id);
 const id = new URLSearchParams(location.search).get('p') || '';
