@@ -44,10 +44,9 @@ select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;
 <p id="qrA" class="soft" style="margin-top:10px"></p><form id="amtF" class="two"><label>Items ₹<input id="amt" type="number" min="1" step="1" inputmode="numeric"></label><label>Delivery charge ₹<input id="del" type="number" min="0" step="1" inputmode="numeric" placeholder="0 if free"></label></form>
 <canvas id="cv" width="1080" height="1500" role="img" aria-label="Payment QR code"></canvas>
 <p class="msg" id="qrM" role="alert"></p>
-<button type="button" class="btn" id="share">Send QR and amount</button>
-<p class="soft" style="margin-top:12px">Choose WhatsApp, then the chat with <b id="who"></b>, and press send.</p>
-<p class="soft" style="margin-top:16px">Is this customer not in your WhatsApp yet? Press this first and send the message. Then come back and send the QR.</p>
-<button type="button" class="btn line" id="chat">Message this customer first</button></div></dialog>
+<button type="button" class="btn" id="chat">Send in WhatsApp</button>
+<p class="soft" style="margin-top:12px">Opens the chat with <b id="who"></b>. <span id="linkM"></span></p>
+<button type="button" class="btn line" id="share">Share the QR picture instead</button></div></dialog>
 <dialog id="ship" aria-labelledby="shipH"><div class="sh"><div class="hd"><h2 id="shipH">Book delivery</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <p style="margin-top:10px"><b id="shipA"></b></p><p class="soft" id="shipD"></p><p id="shipP"></p>
 <p class="msg good" id="shipM" role="status"></p>

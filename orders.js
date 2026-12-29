@@ -1,7 +1,8 @@
 // Owner's orders page: sign in, see orders as they arrive, send a payment QR code and mark orders paid.
 import { firebaseConfig } from './firebase-config.js';
-import qrcode from './qrcode.mjs';
+import { drawCard } from './qrcard.js';
 import { kmFrom } from './distance.js';
+import { payTo } from './pay-config.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => '&#' + x.charCodeAt(0) + ';');
@@ -353,6 +354,9 @@ function askPayment(o) {
   $('del').value = o.delivery ?? '';
   $('qrA').textContent = `Deliver to: ${o.address}, PIN ${o.pin}. ${distance(o)}.`;
   $('who').textContent = `${o.name}, ${o.phone}`;
+  $('linkM').textContent = linkWorks()
+    ? 'The message has the amount, your UPI ID and a link that shows this QR code.'
+    : 'The message has the amount and your UPI ID. The QR code link is not set up for this UPI ID yet.';
   $('qr').showModal();
   drawQr();
 }
@@ -372,54 +376,12 @@ async function drawQr() {
       ? 'Type the delivery charge. Type 0 if it is free.'
       : 'Type the amount for the items.';
   if (!n) return;
-  const code = qrcode(0, 'M');
-  code.addData(
-    'upi://pay?' +
-      Object.entries({ pa: pay.vpa, pn: pay.payee, am: n.toFixed(2), cu: 'INR', tn: 'Order ' + ref })
-        .map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%40/g, '@'))
-        .join('&'),
-  );
-  code.make();
-  // the fonts are drawn on a canvas, so load every weight used first
-  await Promise.all(
-    ['800 60px "Baloo Tammudu 2"', '600 30px Nunito', '700 30px Nunito', '800 30px Nunito'].map((f) =>
-      document.fonts.load(f, '₹A'),
-    ),
+  await drawCard(
+    cv,
+    { ...pay, ref, items: rupees('amt'), delivery: rupees('del') },
+    () => current.ref === ref && amount() === n,
   );
   if (current.ref !== ref || amount() !== n) return;
-  const g = cv.getContext('2d'),
-    W = 1080,
-    text = (s, y, font, color) => {
-      g.font = font;
-      g.fillStyle = color;
-      g.fillText(s, W / 2, y, 900);
-    },
-    panel = (x, y, w, h, r, color) => {
-      g.fillStyle = color;
-      g.beginPath();
-      g.roundRect(x, y, w, h, r);
-      g.fill();
-    };
-  const head = (px) => `800 ${px}px "Baloo Tammudu 2", sans-serif`,
-    body = (weight, px) => `${weight} ${px}px Nunito, sans-serif`;
-  g.fillStyle = '#271a16';
-  g.fillRect(0, 0, W, 1500);
-  g.textAlign = 'center';
-  text('Ruchi Bites', 128, head(84), '#f5e8da');
-  text(`Order ${ref}`, 184, body(600, 36), '#cbb6a6');
-  panel(60, 226, 960, 1090, 56, '#ffffff');
-  const count = code.getModuleCount(),
-    size = Math.floor(720 / count),
-    left = Math.round((W - size * count) / 2);
-  g.fillStyle = '#000';
-  for (let r = 0; r < count; r++)
-    for (let c = 0; c < count; c++) if (code.isDark(r, c)) g.fillRect(left + c * size, 290 + r * size, size, size);
-  text(rs(n), 1130, head(124), '#271a16');
-  text(`Items ${rs(rupees('amt'))} + delivery ${rs(rupees('del'))}`, 1182, body(600, 38), '#5d4a40');
-  panel(130, 1212, 820, 74, 37, '#f5e8da');
-  text(pay.vpa, 1261, body(800, 36), '#271a16');
-  text(`Pay ${pay.payee}`, 1384, body(700, 40), '#f5e8da');
-  text('Scan with any UPI app, then send us a screenshot', 1440, body(600, 34), '#cbb6a6');
   $('chat').disabled = false;
   cv.toBlob((blob) => {
     if (current.ref !== ref || amount() !== n) return;
@@ -431,16 +393,21 @@ const asked = () => change(current, { status: 'asked', amount: rupees('amt'), de
 $('amt').oninput = $('del').oninput = drawQr;
 $('amtF').onsubmit = (e) => e.preventDefault();
 const payText = (next) =>
-  `Hello ${current.name}, thank you for your order ${current.ref}.\nItems: ${rs(rupees('amt'))}\nDelivery charge: ${rs(rupees('del'))}\nTotal to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\n${next} Send us a screenshot after you pay.\nRuchi Bites`;
+  `Hello ${current.name}, thank you for your order ${current.ref}.\nItems: ${rs(rupees('amt'))}\nDelivery charge: ${rs(rupees('del'))}\nTotal to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\n${next}Send us a screenshot after you pay.\nRuchi Bites`;
+// a web page cannot put a picture in a chosen chat, so the message has a link to the QR code instead.
+// The link never holds the UPI ID: pay.html takes it from pay-config.js, so nobody can swap in their own.
+const linkWorks = () => !!payTo && payTo.vpa === pay.vpa;
+const payLink = () =>
+  new URL(`pay.html?o=${current.ref}&i=${rupees('amt')}&d=${rupees('del')}`, location.href.split(/[?#]/)[0]).href;
 $('chat').onclick = () => {
-  whatsapp(current, payText('Please pay to the UPI ID above, or scan the QR code if we sent one.'));
+  whatsapp(current, payText(linkWorks() ? `QR code: ${payLink()}\n` : 'Please pay to the UPI ID above. '));
   asked();
 };
 // the QR picture goes with the amount as its caption; the picture shows the amount too, in case an app drops the caption
 $('share').onclick = async () => {
   const data = {
     files: [picture],
-    text: payText('Please scan this QR code to pay. If your app does not accept it, pay to the UPI ID above.'),
+    text: payText('Please scan this QR code to pay. If your app does not accept it, pay to the UPI ID above. '),
   };
   if (navigator.canShare?.(data)) {
     try {
