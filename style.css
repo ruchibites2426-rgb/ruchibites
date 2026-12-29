@@ -868,10 +868,12 @@ textarea {
 #pinM:empty {
   display: none;
 }
-#pinM.no {
+#pinM.no,
+#locM.no {
   color: var(--bad);
 }
-#pinM.yes {
+#pinM.yes,
+#locM.yes {
   color: #9fe0b4;
 }
 input[aria-invalid='true'] {
@@ -891,4 +893,15 @@ button.wa {
 }
 #ok p {
   margin: 12px 0;
+}
+#locBox .wa {
+  margin: 0 0 8px;
+}
+#locM {
+  font-weight: 700;
+}
+#locX {
+  min-height: 48px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

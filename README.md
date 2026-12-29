@@ -14,6 +14,12 @@ You can also edit `menu.json` here on GitHub. Use `null` as the price for "Price
 
 `delivery.json` has the limit (`maxKm`) and the PIN codes near Boduppal with a rough straight-line distance in km. Change `maxKm` to deliver nearer or farther (the list goes up to 35 km), or add a PIN code to the list. Distances come from India Post office locations in [@technoxys/pincode-india](https://www.npmjs.com/package/@technoxys/pincode-india) (MIT), with a few corrected by hand.
 
+## Customer location
+
+"Use my location" reads the phone's GPS, only when pressed, and measures the straight-line distance from `lat` and `lng` in `delivery.json`. Set those to the kitchen's position for a better distance.
+
+The point, rounded to about 100 m, goes to OpenStreetMap's free Nominatim service to fill in the area name. Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most 1 request per second for the whole site, needs the credit shown in the footer, forbids sending personal data and can change or be withdrawn at any time. If it stops, customers type the address and the distance still works.
+
 ## See orders
 
 Open https://ruchibites2426-rgb.github.io/ruchibites/orders.html and sign in. Send the payment QR code, then mark the order paid once the money is in your bank.
@@ -28,6 +34,7 @@ Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-confi
 - `menu.json`: the menu
 - `delivery.json`: the PIN codes and the delivery limit
 - `app.js`: the cart and placing an order
+- `distance.js`: the distance sum
 - `qrcode.mjs`: QR code library ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, MIT)
 - `style.css`: colours and layout
 - `img/`: pictures
