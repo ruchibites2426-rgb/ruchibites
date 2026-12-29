@@ -10,9 +10,17 @@ Open https://ruchibites2426-rgb.github.io/ruchibites/edit.html to add, remove or
 
 You can also edit `menu.json` here on GitHub. Use `null` as the price for "Price on request".
 
+## After changing a script, style or `delivery.json`
+
+Browsers keep these files for 10 minutes, so an old script can meet a new file. Give all of them a new version, so each visitor gets one matching set. `menu.json` does not need this.
+
+```
+sed -i -E "s/\?v=[0-9a-z]+/?v=$(date +%Y%m%d%H%M)/g" *.html *.js
+```
+
 ## Change the delivery area
 
-`delivery.json` has the limit (`maxKm`) and the PIN codes near Boduppal with a rough straight-line distance in km. `maxKm` is `null` now, so there is no limit and any 6 digit PIN code is accepted. Put a number there, such as 20, to turn the limit on. The list goes up to 35 km, and with a limit on, PIN codes that are not on it are refused. Distances come from India Post office locations in [@technoxys/pincode-india](https://www.npmjs.com/package/@technoxys/pincode-india) (MIT), with a few corrected by hand.
+`delivery.json` has the limit (`maxKm`) and the PIN codes near Boduppal with a rough straight-line distance in km. `maxKm` is 1000 now. 1000 or more means there is no limit and any 6 digit PIN code is accepted. Put a number there, such as 20, to turn the limit on. The list goes up to 35 km, and with a limit on, PIN codes that are not on it are refused. Distances come from India Post office locations in [@technoxys/pincode-india](https://www.npmjs.com/package/@technoxys/pincode-india) (MIT), with a few corrected by hand.
 
 ## Customer location
 
