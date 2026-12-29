@@ -57,17 +57,46 @@ async function startFirebase() {
   $('out').onclick = () => auth.signOut(session);
 }
 
+// phones allow sound only after the page has been touched
+let sound = null;
+addEventListener('pointerdown', () => {
+  sound ??= new AudioContext();
+  sound.resume();
+});
+function ring() {
+  $('appM').className = 'msg good';
+  setTimeout(() => ($('appM').textContent = 'A new order came in.'));
+  navigator.vibrate?.([300, 150, 300]);
+  if (!sound) return;
+  for (let i = 0; i < 6; i++) {
+    const tone = sound.createOscillator(),
+      vol = sound.createGain(),
+      at = sound.currentTime + i * 0.3;
+    tone.frequency.value = i % 2 ? 988 : 784;
+    vol.gain.setValueAtTime(0.5, at);
+    vol.gain.exponentialRampToValueAtTime(0.001, at + 0.28);
+    tone.connect(vol).connect(sound.destination);
+    tone.start(at);
+    tone.stop(at + 0.28);
+  }
+}
 async function listen() {
-  const failed = (x) =>
-    ($('appM').textContent =
+  const failed = (x) => {
+    $('appM').className = 'msg';
+    $('appM').textContent =
       x.code === 'permission-denied'
         ? 'This account cannot see orders. Check the owner email in the Firestore rules.'
-        : 'Orders could not load. Check your internet and reload.');
+        : 'Orders could not load. Check your internet and reload.';
+  };
+  let loaded = false;
   const latest = fs.query(fs.collection(db, 'orders'), fs.orderBy('createdAt', 'desc'), fs.limit(300));
   unsubscribe = [
     fs.onSnapshot(
       latest,
       (s) => {
+        // the first load is not news; after it, ring for each new order
+        if (loaded && s.docChanges().some((c) => c.type === 'added' && c.doc.data().status === 'new')) ring();
+        loaded = true;
         orders = s.docs.map((d) => ({ ...d.data(), ref: d.id }));
         $('appM').textContent = '';
         draw();
@@ -180,6 +209,7 @@ function askPayment(o) {
   $('amt').value = needsPrice(o) && o.amount == null ? '' : (o.amount ?? o.total) || '';
   $('del').value = o.delivery ?? '';
   $('qrA').textContent = `Deliver to: ${o.address}, PIN ${o.pin}`;
+  $('who').textContent = `${o.name}, ${o.phone}`;
   $('qr').showModal();
   drawQr();
 }
@@ -219,12 +249,14 @@ async function drawQr() {
     for (let c = 0; c < count; c++) if (code.isDark(r, c)) g.fillRect(left + c * size, 60 + r * size, size, size);
   g.textAlign = 'center';
   g.font = '800 58px "Baloo Tammudu 2", sans-serif';
-  g.fillText(rs(n), 320, 660);
+  g.fillText(rs(n), 320, 648);
+  g.font = '600 26px Nunito, sans-serif';
+  g.fillText(`Items ${rs(rupees('amt'))} + delivery ${rs(rupees('del'))}`, 320, 686, 600);
   g.font = '700 28px Nunito, sans-serif';
-  g.fillText(pay.payee, 320, 708, 600);
-  g.fillText(pay.vpa, 320, 746, 600);
+  g.fillText(pay.payee, 320, 722, 600);
+  g.fillText(pay.vpa, 320, 756, 600);
   g.font = '600 24px Nunito, sans-serif';
-  g.fillText('Order ' + ref, 320, 780);
+  g.fillText('Order ' + ref, 320, 788);
   $('chat').disabled = false;
   cv.toBlob((blob) => {
     if (current.ref !== ref || amount() !== n) return;
@@ -235,17 +267,21 @@ async function drawQr() {
 const asked = () => change(current, { status: 'asked', amount: rupees('amt'), delivery: rupees('del') });
 $('amt').oninput = $('del').oninput = drawQr;
 $('amtF').onsubmit = (e) => e.preventDefault();
+const payText = (next) =>
+  `Hello ${current.name}, thank you for your order ${current.ref}.\nItems: ${rs(rupees('amt'))}\nDelivery charge: ${rs(rupees('del'))}\nTotal to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\n${next} Send us a screenshot after you pay.\nRuchi Bites`;
 $('chat').onclick = () => {
-  whatsapp(
-    current,
-    `Hello ${current.name}, thank you for your order ${current.ref}.\nItems: ${rs(rupees('amt'))}\nDelivery charge: ${rs(rupees('del'))}\nTotal to pay: ${rs(amount())}\nUPI ID: ${pay.vpa}\nPlease scan the QR code we send next. If your app does not accept the QR picture, pay to the UPI ID above. Send us a screenshot after you pay.\nRuchi Bites`,
-  );
+  whatsapp(current, payText('Please pay to the UPI ID above, or scan the QR code if we sent one.'));
   asked();
 };
+// the QR picture goes with the amount as its caption; the picture shows the amount too, in case an app drops the caption
 $('share').onclick = async () => {
-  if (navigator.canShare?.({ files: [picture] })) {
+  const data = {
+    files: [picture],
+    text: payText('Please scan this QR code to pay. If your app does not accept it, pay to the UPI ID above.'),
+  };
+  if (navigator.canShare?.(data)) {
     try {
-      await navigator.share({ files: [picture] });
+      await navigator.share(data);
       asked();
     } catch (x) {
       if (x.name !== 'AbortError')
@@ -257,7 +293,7 @@ $('share').onclick = async () => {
   a.href = URL.createObjectURL(picture);
   a.download = picture.name;
   a.click();
-  $('qrM').textContent = 'The QR picture was downloaded. Attach it in WhatsApp.';
+  $('qrM').textContent = 'This browser cannot share pictures. The QR picture was downloaded, so attach it in WhatsApp.';
   asked();
 };
 

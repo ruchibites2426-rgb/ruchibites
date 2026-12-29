@@ -877,3 +877,18 @@ textarea {
 input[aria-invalid='true'] {
   border-color: var(--bad) !important;
 }
+button.wa {
+  width: 100%;
+}
+.wa:disabled {
+  opacity: 0.6;
+}
+.wa.line {
+  background: none;
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  margin-top: 10px;
+}
+#ok p {
+  margin: 12px 0;
+}

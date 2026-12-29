@@ -2,7 +2,7 @@
 
 The order page for Ruchi Bites, Hyderabad: https://ruchibites2426-rgb.github.io/ruchibites/
 
-Customers pick items and place the order. It is saved for the owner and opens as a ready message in WhatsApp.
+Customers pick items and place the order. It is saved for the owner, who sends the amount and a payment QR code on WhatsApp.
 
 ## Change the menu
 
@@ -18,7 +18,7 @@ You can also edit `menu.json` here on GitHub. Use `null` as the price for "Price
 
 Open https://ruchibites2426-rgb.github.io/ruchibites/orders.html and sign in. Send the payment QR code, then mark the order paid once the money is in your bank.
 
-Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-config.js` says which project, and `firestore.rules` holds the rules to paste in Firebase. If the config is `null`, orders go to WhatsApp only.
+Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-config.js` says which project, and `firestore.rules` holds the rules to paste in Firebase. If the config is `null`, customers can only send the order on WhatsApp.
 
 ## Files
 

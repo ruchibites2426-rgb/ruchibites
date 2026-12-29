@@ -1,4 +1,4 @@
-// Order page: menu, cart, checkout, saving the order and the WhatsApp message.
+// Order page: menu, cart, checkout and saving the order.
 import { firebaseConfig } from './firebase-config.js';
 
 const WHATSAPP = '918919874163';
@@ -61,15 +61,15 @@ document.body.insertAdjacentHTML(
 <dialog id="dlg" aria-labelledby="dh"><div class="sh"><div class="hd"><h2 id="dh">Your order</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <ul id="sum"></ul>
 <form id="f" novalidate>
-<label>Name<input id="name" maxlength="100" autocomplete="name"></label><label>Phone<input id="phone" type="tel" maxlength="25" autocomplete="tel"></label>
+<label>Name<input id="name" maxlength="100" autocomplete="name"></label><label>WhatsApp number<input id="phone" type="tel" maxlength="25" autocomplete="tel"></label>
 <label>Needed on<input id="due" type="date"></label><label>Time<input id="time" type="time"></label>
 <label class="full">Delivery address<textarea id="address" rows="3" maxlength="500" autocomplete="street-address" placeholder="House number, street, area and a landmark"></textarea></label>
 <label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092" aria-describedby="pinM"></label>
 <p class="full" id="pinM" role="status"></p>
 <label class="full">Note<textarea id="memo" rows="2" maxlength="500" placeholder="Less spicy, changes to items…"></textarea></label></form>
-<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver ${area ? `within ${area.maxKm} km of ${area.from}` : 'to your address'}. The delivery charge depends on the distance, and we add it when we reply on WhatsApp with your payment QR code.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
-<p id="err" role="alert"></p><a class="wa" id="go" target="_blank" rel="noopener">Place order</a></div></dialog>
-<dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Press send in WhatsApp</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Your order <b id="okR"></b> is ready in WhatsApp. Press send there, and we reply with the amount and a payment QR code.</p><p id="okA"><a class="wa" id="again" target="_blank" rel="noopener">Open WhatsApp again</a></p></div></dialog>`,
+<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver ${area ? `within ${area.maxKm} km of ${area.from}` : 'to your address'}. The delivery charge depends on the distance, and we send the full amount and a payment QR code to your WhatsApp.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
+<p id="err" role="alert"></p><button type="button" class="wa" id="go">Place order</button><p id="alt" hidden><a class="wa line" id="again" target="_blank" rel="noopener">Send the order on WhatsApp</a></p></div></dialog>
+<dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Order received</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Thank you! Your order number is <b id="okR"></b>.</p><p>We will check your address and send the full amount and a payment QR code to <b id="okP"></b> on WhatsApp.</p><button type="button" class="wa" data-close>Done</button></div></dialog>`,
 );
 $('foot').innerHTML =
   `<div class="foot"><h2>Ruchi Bites</h2><p>Boduppal and Kukatpally, Hyderabad</p><p>Pick your items, place your order, and pay by UPI with the QR code we send you.</p>
@@ -110,9 +110,10 @@ function msg() {
   if (val('memo')) L.push('Note: ' + val('memo'));
   return L.join('\n');
 }
-// saves the order for the owner's orders page; the WhatsApp message goes out even if this fails
-function saveOrder() {
-  if (!firebaseConfig) return;
+// saves the order for the owner's orders page; throws if it may not have been saved
+let lastTry = '';
+async function saveOrder() {
+  if (!firebaseConfig) throw new Error('Order saving is not set up');
   const text = (v) => ({ stringValue: v }),
     int = (v) => ({ integerValue: String(Math.round(v)) });
   const items = all.flatMap((m, i) =>
@@ -126,6 +127,10 @@ function saveOrder() {
         ]
       : [],
   );
+  // an earlier try may have been saved without us hearing back, so a changed order needs its own number
+  const now = JSON.stringify([items, ...['name', 'phone', 'due', 'time', 'address', 'pin', 'memo'].map(val)]);
+  if (lastTry && lastTry !== now) ref = newRef();
+  lastTry = now;
   const base = `projects/${firebaseConfig.projectId}/databases/(default)/documents`;
   const body = JSON.stringify({
     writes: [
@@ -150,19 +155,23 @@ function saveOrder() {
       },
     ],
   });
-  const send = (tries) =>
-    fetch(`https://firestore.googleapis.com/v1/${base}:commit?key=${firebaseConfig.apiKey}`, {
-      method: 'POST',
-      keepalive: true, // finish even though WhatsApp is opening
-      headers: { 'Content-Type': 'application/json' },
-      body,
-    })
-      .then((r) => {
-        if (r.status >= 500) throw new Error('Firestore ' + r.status);
-        if (!r.ok && r.status !== 409) console.error('Order not saved', r.status);
-      })
-      .catch((x) => (tries ? setTimeout(send, 3000, tries - 1) : console.error('Order not saved', x)));
-  send(3);
+  for (let tries = 3; ; tries--) {
+    try {
+      const r = await fetch(`https://firestore.googleapis.com/v1/${base}:commit?key=${firebaseConfig.apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(12000),
+      });
+      if (r.ok) return;
+      const why = (await r.json().catch(() => null))?.error?.status;
+      if (why === 'ALREADY_EXISTS') return; // the earlier try did reach the database
+      throw new Error(`Firestore ${r.status} ${why}`);
+    } catch (x) {
+      if (tries <= 1 || /Firestore 4/.test(x.message)) throw x;
+      await new Promise((go) => setTimeout(go, 1500));
+    }
+  }
 }
 function pinProblem() {
   const pin = val('pin');
@@ -186,10 +195,15 @@ function drawPin() {
   $('pinM').className = 'full ' + (bad ? 'no' : 'yes');
   $('pin').setAttribute('aria-invalid', pin.length >= 6 && !!bad);
 }
+// the owner replies to this number, so a wrong one would lose the customer
+const mobile = () =>
+  val('phone')
+    .replace(/\D/g, '')
+    .match(/^(?:0|91)?([6-9]\d{9})$/)?.[1];
 function missing() {
   if (!count()) return 'Choose at least one item.';
   if (!val('name')) return 'Add your name.';
-  if (val('phone').replace(/\D/g, '').length < 10) return 'Add a 10 digit phone number.';
+  if (!mobile()) return 'Check your WhatsApp number. It needs 10 digits.';
   if (!val('due')) return 'Choose the day you need it.';
   if (val('due') < today) return 'Choose today or a later day.';
   if (val('address').length < 10) return 'Add your full delivery address.';
@@ -248,14 +262,8 @@ function draw() {
   $('cart').hidden = !n;
   $('cT').textContent = `${n} ${n === 1 ? 'item' : 'items'} · ${rs(total())}`;
   drawPin();
-  const bad = missing();
-  if (bad) $('go').removeAttribute('href');
-  else {
-    $('go').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg())}`;
-    $('err').textContent = '';
-  }
-  $('go').tabIndex = 0;
-  $('go').setAttribute('role', bad ? 'button' : 'link');
+  if (!missing()) $('err').textContent = '';
+  $('alt').hidden = true;
   save();
 }
 
@@ -300,30 +308,34 @@ const chips = (d) => {
 $('cart').onclick = () => $('dlg').showModal();
 $('f').oninput = draw;
 $('f').onsubmit = (e) => e.preventDefault();
-const need = (e) => {
+$('go').onclick = async () => {
   const m = missing();
-  if (m) {
-    e.preventDefault();
-    $('err').textContent = m;
-    return;
-  }
-  saveOrder();
-  $('okR').textContent = ref;
-  $('again').href = $('go').href;
-  // the link opens WhatsApp first, then the cart is emptied for the next order
-  setTimeout(() => {
+  if (m) return ($('err').textContent = m);
+  const go = $('go');
+  $('err').textContent = '';
+  $('alt').hidden = true;
+  go.disabled = $('f').inert = $('sum').inert = true;
+  go.textContent = 'Placing your order…';
+  try {
+    await saveOrder();
+    $('okR').textContent = ref;
+    $('okP').textContent = mobile();
     for (const i in cart) delete cart[i];
     ref = newRef();
+    lastTry = '';
     $('memo').value = '';
     draw();
     $('dlg').close();
     $('ok').showModal();
-  }, 300);
-};
-$('go').onclick = need;
-// without an address the button is not a link yet, so Enter would do nothing
-$('go').onkeydown = (e) => {
-  if (e.key === 'Enter' && !$('go').hasAttribute('href')) need(e);
+  } catch (x) {
+    console.error('Order not saved', x);
+    $('err').textContent = 'Your order did not go through. Check your internet and press Place order again.';
+    $('again').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg())}`;
+    $('alt').hidden = false;
+  } finally {
+    go.disabled = $('f').inert = $('sum').inert = false;
+    go.textContent = 'Place order';
+  }
 };
 // highlights the section on screen in the menu bar
 function spy() {
