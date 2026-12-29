@@ -1,4 +1,6 @@
-// Order page: menu, cart, checkout and the WhatsApp message.
+// Order page: menu, cart, checkout, saving the order and the WhatsApp message.
+import { firebaseConfig } from './firebase-config.js';
+
 const WHATSAPP = '918919874163';
 const $ = (i) => document.getElementById(i);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => '&#' + x.charCodeAt(0) + ';');
@@ -55,43 +57,107 @@ document.body.insertAdjacentHTML(
 <dialog id="dlg" aria-labelledby="dh"><div class="sh"><div class="hd"><h2 id="dh">Your order</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <ul id="sum"></ul>
 <form id="f" novalidate>
-<label>Name<input id="name" autocomplete="name"></label><label>Phone<input id="phone" type="tel" autocomplete="tel"></label>
+<label>Name<input id="name" maxlength="100" autocomplete="name"></label><label>Phone<input id="phone" type="tel" maxlength="25" autocomplete="tel"></label>
 <label>Needed on<input id="due" type="date"></label><label>Time<input id="time" type="time"></label>
-<fieldset class="full"><legend>Branch</legend><div class="seg"><label><input type="radio" name="branch" id="b1" value="Boduppal" checked><span>Boduppal</span></label><label><input type="radio" name="branch" id="b2" value="Kukatpally"><span>Kukatpally</span></label></div></fieldset>
-<fieldset class="full"><legend>How you get it</legend><div class="seg"><label><input type="radio" name="how" id="h1" value="Pickup" checked><span>Pickup</span></label><label><input type="radio" name="how" id="h2" value="Delivery"><span>Delivery</span></label></div></fieldset>
-<label class="full" id="addrL" hidden>Delivery address<textarea id="address" rows="2" autocomplete="street-address"></textarea></label>
-<label class="full">Note<textarea id="memo" rows="2" placeholder="Less spicy, changes to items…"></textarea></label></form>
-<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">Transport is paid by the customer. Your order is confirmed when Ruchi Bites replies.</p>
-<p id="err" role="alert"></p><a class="wa" id="go" target="_blank" rel="noopener">Send order on WhatsApp</a><button id="copy" type="button">Copy order text</button></div></dialog>`,
+<label class="full">Delivery address<textarea id="address" rows="3" maxlength="500" autocomplete="street-address" placeholder="House number, street, area and a landmark"></textarea></label>
+<label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092"></label>
+<label class="full">Note<textarea id="memo" rows="2" maxlength="500" placeholder="Less spicy, changes to items…"></textarea></label></form>
+<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver to your address. The delivery charge depends on the distance, and we add it when we reply on WhatsApp with your payment QR code.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
+<p id="err" role="alert"></p><a class="wa" id="go" target="_blank" rel="noopener">Place order</a></div></dialog>
+<dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Press send in WhatsApp</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Your order <b id="okR"></b> is ready in WhatsApp. Press send there, and we reply with the amount and a payment QR code.</p><p id="okA"><a class="wa" id="again" target="_blank" rel="noopener">Open WhatsApp again</a></p></div></dialog>`,
 );
 $('foot').innerHTML =
-  `<div class="foot"><h2>Ruchi Bites</h2><p>Boduppal and Kukatpally, Hyderabad</p><p>Pick your items, send the order on WhatsApp, and pay by UPI once Ruchi Bites confirms.</p>
-<p>WhatsApp <a href="https://wa.me/918919874163" target="_blank" rel="noopener">89198 74163</a> or <a href="https://wa.me/918019297375" target="_blank" rel="noopener">80192 97375</a></p><p><a href="https://www.instagram.com/ruchibites_hyd" target="_blank" rel="noopener">Instagram @ruchibites_hyd</a></p>
-<p class="cr">Alpaharam picture combines our illustration with modified photos by <a href="https://commons.wikimedia.org/wiki/File:South_Indian_Breakast_Idli_Vada_Sambar_Chutney.JPG" target="_blank" rel="noopener">Saind147</a> and Vis M (<a href="https://commons.wikimedia.org/wiki/File:Upma_of_Kerala.jpg" target="_blank" rel="noopener">upma</a>, <a href="https://commons.wikimedia.org/wiki/File:Poori_set.jpg" target="_blank" rel="noopener">poori</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p><p class="cr"><a href="edit.html">Owner: edit menu</a></p></div>`;
+  `<div class="foot"><h2>Ruchi Bites</h2><p>Boduppal and Kukatpally, Hyderabad</p><p>Pick your items, place your order, and pay by UPI with the QR code we send you.</p>
+<p><a href="https://www.instagram.com/ruchibites_hyd" target="_blank" rel="noopener">Instagram @ruchibites_hyd</a></p>
+<p class="cr">Alpaharam picture combines our illustration with modified photos by <a href="https://commons.wikimedia.org/wiki/File:South_Indian_Breakast_Idli_Vada_Sambar_Chutney.JPG" target="_blank" rel="noopener">Saind147</a> and Vis M (<a href="https://commons.wikimedia.org/wiki/File:Upma_of_Kerala.jpg" target="_blank" rel="noopener">upma</a>, <a href="https://commons.wikimedia.org/wiki/File:Poori_set.jpg" target="_blank" rel="noopener">poori</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p><p class="cr">Owner: <a href="orders.html">see orders</a> or <a href="edit.html">edit menu</a></p></div>`;
 
 const d0 = new Date(),
   today = [d0.getFullYear(), String(d0.getMonth() + 1).padStart(2, '0'), String(d0.getDate()).padStart(2, '0')].join(
     '-',
   );
 $('due').min = today;
-const val = (i) => (i === 'branch' || i === 'how' ? $('f').elements[i].value : $(i).value).replace(/\s+/g, ' ').trim();
+const val = (i) => $(i).value.replace(/\s+/g, ' ').trim();
+// each order gets its own number, which is also its name in the database, so pressing twice can't save it twice
+const newRef = () =>
+  'RB-' +
+  Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+let ref = newRef();
 function msg() {
   const L = [
     '*Ruchi Bites order*',
+    'Order: ' + ref,
     'Name: ' + val('name'),
     'Phone: ' + val('phone'),
     'Needed on: ' + val('due').split('-').reverse().join('-'),
   ];
   if (val('time')) L.push('Time: ' + val('time'));
-  L.push('Branch: ' + val('branch'), 'Delivery: ' + val('how'));
-  if (val('how') === 'Delivery') L.push('Address: ' + val('address'));
+  L.push('Delivery address: ' + val('address') + ', PIN ' + val('pin'));
   L.push('Items:');
   all.forEach(
     (m, i) => cart[i] && L.push(`- ${cart[i]} x ${m.n} = ${m.p == null ? 'price to confirm' : rs(m.p * cart[i])}`),
   );
-  L.push('Total: ' + rs(total()));
+  L.push(
+    'Items total: ' +
+      rs(total()) +
+      (all.some((m, i) => cart[i] && m.p == null) ? ' + items with price to confirm' : ''),
+  );
+  L.push('Delivery charge: to be added by distance');
   if (val('memo')) L.push('Note: ' + val('memo'));
   return L.join('\n');
+}
+// saves the order for the owner's orders page; the WhatsApp message goes out even if this fails
+function saveOrder() {
+  if (!firebaseConfig) return;
+  const text = (v) => ({ stringValue: v }),
+    int = (v) => ({ integerValue: String(Math.round(v)) });
+  const items = all.flatMap((m, i) =>
+    cart[i]
+      ? [
+          {
+            mapValue: {
+              fields: { name: text(m.n), qty: int(cart[i]), price: m.p == null ? { nullValue: null } : int(m.p) },
+            },
+          },
+        ]
+      : [],
+  );
+  const base = `projects/${firebaseConfig.projectId}/databases/(default)/documents`;
+  const body = JSON.stringify({
+    writes: [
+      {
+        update: {
+          name: `${base}/orders/${ref}`,
+          fields: {
+            name: text(val('name')),
+            phone: text(val('phone')),
+            due: text(val('due')),
+            time: text(val('time')),
+            address: text(val('address')),
+            pin: text(val('pin')),
+            note: text(val('memo')),
+            items: { arrayValue: { values: items } },
+            total: int(total()),
+            status: text('new'),
+          },
+        },
+        updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+        currentDocument: { exists: false },
+      },
+    ],
+  });
+  const send = (tries) =>
+    fetch(`https://firestore.googleapis.com/v1/${base}:commit?key=${firebaseConfig.apiKey}`, {
+      method: 'POST',
+      keepalive: true, // finish even though WhatsApp is opening
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    })
+      .then((r) => {
+        if (r.status >= 500) throw new Error('Firestore ' + r.status);
+        if (!r.ok && r.status !== 409) console.error('Order not saved', r.status);
+      })
+      .catch((x) => (tries ? setTimeout(send, 3000, tries - 1) : console.error('Order not saved', x)));
+  send(3);
 }
 function missing() {
   if (!count()) return 'Choose at least one item.';
@@ -99,7 +165,8 @@ function missing() {
   if (val('phone').replace(/\D/g, '').length < 10) return 'Add a 10 digit phone number.';
   if (!val('due')) return 'Choose the day you need it.';
   if (val('due') < today) return 'Choose today or a later day.';
-  if (val('how') === 'Delivery' && !val('address')) return 'Add the delivery address.';
+  if (val('address').length < 10) return 'Add your full delivery address.';
+  if (!/^[1-9]\d{5}$/.test(val('pin'))) return 'Add your 6 digit PIN code.';
   return '';
 }
 const save = () => {
@@ -112,9 +179,7 @@ const save = () => {
             .filter((e) => e[1])
             .map(([i, n]) => [all[i].n, n]),
         ),
-        form: Object.fromEntries(
-          ['name', 'phone', 'address', 'due', 'time', 'memo', 'branch', 'how'].map((i) => [i, val(i)]),
-        ),
+        form: Object.fromEntries(['name', 'phone', 'address', 'due', 'time', 'memo', 'pin'].map((i) => [i, val(i)])),
       }),
     );
   } catch {}
@@ -127,9 +192,7 @@ function load() {
       const i = all.findIndex((m) => m.n === n);
       if (i >= 0) cart[i] = q;
     }
-    for (const [k, v] of Object.entries(s.form || {}))
-      if (k === 'branch' || k === 'how') $('f').elements[k].value = v;
-      else if (v) $(k).value = v;
+    for (const [k, v] of Object.entries(s.form || {})) if (v && $(k)) $(k).value = v;
   } catch {}
 }
 
@@ -154,11 +217,10 @@ function draw() {
       ? `<button type="button" class="step" data-d="-1" aria-label="One less ${nm}">−</button><b>${k}</b><button type="button" class="step" data-d="1" aria-label="One more ${nm}">+</button>`
       : `<button type="button" class="add" data-d="1" aria-label="Add ${nm}">${esc(q.dataset.l)}</button>`;
   }
-  $('tot').innerHTML = `<span>Total</span><span>${rs(total())}</span>`;
+  $('tot').innerHTML = `<span>Items total</span><span>${rs(total())}</span>`;
   $('ask').textContent = all.some((m, i) => cart[i] && m.p == null) ? 'Plus items whose price will be confirmed.' : '';
   $('cart').hidden = !n;
   $('cT').textContent = `${n} ${n === 1 ? 'item' : 'items'} · ${rs(total())}`;
-  $('addrL').hidden = val('how') !== 'Delivery';
   const bad = missing();
   if (bad) $('go').removeAttribute('href');
   else {
@@ -216,22 +278,25 @@ const need = (e) => {
   if (m) {
     e.preventDefault();
     $('err').textContent = m;
+    return;
   }
+  saveOrder();
+  $('okR').textContent = ref;
+  $('again').href = $('go').href;
+  // the link opens WhatsApp first, then the cart is emptied for the next order
+  setTimeout(() => {
+    for (const i in cart) delete cart[i];
+    ref = newRef();
+    $('memo').value = '';
+    draw();
+    $('dlg').close();
+    $('ok').showModal();
+  }, 300);
 };
 $('go').onclick = need;
+// without an address the button is not a link yet, so Enter would do nothing
 $('go').onkeydown = (e) => {
-  if (e.key === 'Enter') need(e);
-};
-$('copy').onclick = async () => {
-  const m = missing();
-  if (m) return ($('err').textContent = m);
-  try {
-    await navigator.clipboard.writeText(msg());
-    $('copy').textContent = 'Copied';
-  } catch {
-    $('err').textContent = 'Copying was blocked by the browser.';
-  }
-  setTimeout(() => ($('copy').textContent = 'Copy order text'), 2500);
+  if (e.key === 'Enter' && !$('go').hasAttribute('href')) need(e);
 };
 // highlights the section on screen in the menu bar
 function spy() {
