@@ -12,7 +12,7 @@ let fs,
   orders = [],
   pay = null,
   menuPrices = null,
-  tab = 'new',
+  tab = 'all',
   current = null,
   picture = null,
   unsubscribe = [];
@@ -113,15 +113,14 @@ const day = (d) =>
     .join('-');
 
 function draw() {
-  const count = (s) => orders.filter((o) => o.status === s).length;
-  $('tabs').innerHTML = Object.entries(STATUS)
-    .map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t} (${count(k)})</button>`)
+  const inTab = (t) => orders.filter((o) => t === 'all' || o.status === t);
+  $('tabs').innerHTML = Object.entries({ all: 'All', ...STATUS })
+    .map(
+      ([k, t]) =>
+        `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t} (${inTab(k).length})</button>`,
+    )
     .join('');
-  $('list').innerHTML =
-    orders
-      .filter((o) => o.status === tab)
-      .map(card)
-      .join('') || `<p class="soft">No orders here.</p>`;
+  $('list').innerHTML = inTab(tab).map(card).join('') || `<p class="soft">No orders here.</p>`;
 }
 function card(o) {
   const main = {
@@ -132,6 +131,7 @@ function card(o) {
   const placed =
     o.createdAt?.toDate?.().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) || 'just now';
   return `<article class="o" data-ref="${esc(o.ref)}"><div class="t"><h2>${esc(o.name)}</h2><span class="amt">${needsPrice(o) && o.amount == null ? 'Set price' : rs(amountOf(o))}</span></div>
+<p><span class="st ${esc(o.status)}">${esc(STATUS[o.status])}</span></p>
 <p class="soft">${esc(o.ref)} · placed ${esc(placed)}</p>
 <p><b>Needed ${esc(day(o.due))}${o.time ? ', ' + esc(o.time) : ''}</b><br>${esc(o.address)}, PIN ${esc(o.pin)}</p>
 <p><a href="tel:+${phoneOf(o)}">${esc(o.phone)}</a> · <a href="https://wa.me/${phoneOf(o)}" target="_blank" rel="noopener">WhatsApp chat</a></p>
