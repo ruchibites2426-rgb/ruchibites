@@ -26,6 +26,10 @@ Open https://ruchibites2426-rgb.github.io/ruchibites/orders.html and sign in. Th
 
 Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-config.js` says which project, and `firestore.rules` holds the rules to paste in Firebase. If the config is `null`, customers can only send the order on WhatsApp.
 
+## Payment link
+
+"Send in WhatsApp" opens the customer's chat with the amount, the UPI ID and a link to `pay.html`, which shows the QR code. The link holds only the order number and amounts. The UPI ID comes from `pay-config.js`, so a made-up link can never point to someone else's account. If the UPI ID on the orders page and in `pay-config.js` differ, the link is left out of the message.
+
 ## Files
 
 - `index.html`: the order page
@@ -34,6 +38,8 @@ Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-confi
 - `menu.json`: the menu
 - `delivery.json`: the PIN codes and the delivery limit
 - `app.js`: the cart and placing an order
+- `pay.html`, `pay.js`, `pay-config.js`: the customer's payment page
+- `qrcard.js`: draws the payment picture
 - `distance.js`: the distance sum
 - `qrcode.mjs`: QR code library ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, MIT)
 - `style.css`: colours and layout
