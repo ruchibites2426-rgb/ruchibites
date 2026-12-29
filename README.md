@@ -12,7 +12,7 @@ You can also edit `menu.json` here on GitHub. Use `null` as the price for "Price
 
 ## Change the delivery area
 
-`delivery.json` has the limit (`maxKm`) and the PIN codes near Boduppal with a rough straight-line distance in km. Change `maxKm` to deliver nearer or farther (the list goes up to 35 km), or add a PIN code to the list. Distances come from India Post office locations in [@technoxys/pincode-india](https://www.npmjs.com/package/@technoxys/pincode-india) (MIT), with a few corrected by hand.
+`delivery.json` has the limit (`maxKm`) and the PIN codes near Boduppal with a rough straight-line distance in km. `maxKm` is `null` now, so there is no limit and any 6 digit PIN code is accepted. Put a number there, such as 20, to turn the limit on. The list goes up to 35 km, and with a limit on, PIN codes that are not on it are refused. Distances come from India Post office locations in [@technoxys/pincode-india](https://www.npmjs.com/package/@technoxys/pincode-india) (MIT), with a few corrected by hand.
 
 ## Customer location
 

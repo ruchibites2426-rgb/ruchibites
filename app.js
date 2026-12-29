@@ -69,7 +69,7 @@ document.body.insertAdjacentHTML(
 <label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092" aria-describedby="pinM"></label>
 <p class="full" id="pinM" role="status"></p>
 <label class="full">Note<textarea id="memo" rows="2" maxlength="400" placeholder="Less spicy, changes to items…"></textarea></label></form>
-<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver ${area ? `within ${area.maxKm} km of ${area.from}` : 'to your address'}. The delivery charge depends on the distance, and we send the full amount and a payment QR code to your WhatsApp.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
+<p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver ${area?.maxKm != null ? `within ${area.maxKm} km of ${area.from}` : 'to your address'}. The delivery charge depends on the distance, and we send the full amount and a payment QR code to your WhatsApp.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
 <p id="err" role="alert"></p><button type="button" class="wa" id="go">Place order</button><p id="alt" hidden><a class="wa line" id="again" target="_blank" rel="noopener">Send the order on WhatsApp</a></p></div></dialog>
 <dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Order received</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Thank you! Your order number is <b id="okR"></b>.</p><p>We will check your address and send the full amount and a payment QR code to <b id="okP"></b> on WhatsApp.</p><button type="button" class="wa" data-close>Done</button></div></dialog>`,
 );
@@ -182,6 +182,12 @@ function pinProblem() {
   if (!/^[1-9]\d{5}$/.test(pin)) return 'Add your 6 digit PIN code.';
   if (!area) return '';
   const [place, km] = area.pins[pin] || [];
+  if (area.maxKm == null) {
+    // no distance limit: only a shared location that clearly disagrees with the PIN code is a problem
+    return spot && place && Math.abs(km - spot.km) > 10
+      ? `${pin} is ${place}, but your location is somewhere else. Check the PIN code, or remove the location.`
+      : '';
+  }
   const limit = `We deliver only within ${area.maxKm} km of ${area.from}.`;
   // a shared location is exact, so the PIN code only has to agree with it roughly
   if (spot && (place ? Math.abs(km - spot.km) <= 10 : /^50[01]/.test(pin))) return '';
@@ -211,7 +217,7 @@ const mobile = () =>
 let spot = null,
   filled = '';
 const far = () =>
-  spot && spot.km > area.maxKm
+  spot && area.maxKm != null && spot.km > area.maxKm
     ? `This location is about ${Math.round(spot.km)} km away. We deliver only within ${area.maxKm} km of ${area.from}.`
     : '';
 function drawSpot(text) {
@@ -269,8 +275,9 @@ async function fillAddress({ latitude, longitude }) {
       $('address').value = filled;
       drawSpot($('locM').textContent + ' Now add your house number and a landmark to the address.');
     }
-    const pin = area.pins[a.postcode];
-    if (!val('pin') && pin && Math.abs(pin[1] - spot.km) <= 10) $('pin').value = a.postcode;
+    const pin = area.pins[a.postcode],
+      fits = pin ? Math.abs(pin[1] - spot.km) <= 10 : area.maxKm == null && /^[1-9]\d{5}$/.test(a.postcode || '');
+    if (!val('pin') && fits) $('pin').value = a.postcode;
   } catch {} // the customer can type the address
 }
 $('locBox').hidden = !(area && navigator.geolocation);
@@ -458,7 +465,7 @@ addEventListener('storage', (e) => {
   }
 });
 
-if (area) $('range').textContent = `Within ${area.maxKm} km`;
+if (area?.maxKm != null) $('range').textContent = `Within ${area.maxKm} km`;
 for (const d of document.querySelectorAll('[data-t]')) d.innerHTML = `<span>${esc(d.dataset.t)}</span>`.repeat(12);
 $('tabs').innerHTML = groups
   .map((g) => `<a data-nav href="#${g.id}" aria-label="${esc(g.title)}">${esc(g.title.split(' ')[0])}</a>`)
