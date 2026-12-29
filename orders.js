@@ -157,8 +157,8 @@ function warnings(o) {
     );
   if (area) {
     const km = spot ? kmFrom(area, ...spot) : pinKm;
-    if (km == null) out.push('We do not know this PIN code. Check the address.');
-    else if (km > area.maxKm) out.push(`This is more than ${area.maxKm} km away.`);
+    if (area.maxKm != null && km == null) out.push('We do not know this PIN code. Check the address.');
+    else if (area.maxKm != null && km > area.maxKm) out.push(`This is more than ${area.maxKm} km away.`);
     if (spot && pinKm != null && Math.abs(km - pinKm) > 10)
       out.push('The shared location and the PIN code do not match.');
   }
@@ -173,7 +173,7 @@ function distance(o) {
   if (!area) return '';
   const spot = spotOf(o),
     km = spot ? kmFrom(area, ...spot) : area.pins[o.pin]?.[1];
-  if (km == null) return 'Distance not known';
+  if (km == null) return 'Distance not known. Tap Map to see it';
   return `About ${spot ? km.toFixed(1) : Math.max(1, km)} km from ${area.from}, ${spot ? 'from the shared location' : 'a guess from the PIN code'}`;
 }
 const roadLink = (o) =>
