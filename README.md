@@ -28,7 +28,7 @@ Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-confi
 
 ## Payment link
 
-"Send in WhatsApp" opens the customer's chat with the amount, the UPI ID and a link to `pay.html`, which shows the QR code. The link holds only the order number and amounts. The UPI ID comes from `pay-config.js`, so a made-up link can never point to someone else's account. If the UPI ID on the orders page and in `pay-config.js` differ, the link is left out of the message.
+"Send in WhatsApp" opens the customer's chat with the amount, the UPI ID and a link to `pay.html`, which shows the QR code. The orders page saves a small record with the amount and the saved UPI ID, and the link opens that record. Only the owner can write one, so a made-up link cannot point to someone else's account. It needs the `payments` part of `firestore.rules`; without it, the message goes out without the link.
 
 ## Files
 
@@ -38,7 +38,7 @@ Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-confi
 - `menu.json`: the menu
 - `delivery.json`: the PIN codes and the delivery limit
 - `app.js`: the cart and placing an order
-- `pay.html`, `pay.js`, `pay-config.js`: the customer's payment page
+- `pay.html`, `pay.js`: the customer's payment page
 - `qrcard.js`: draws the payment picture
 - `distance.js`: the distance sum
 - `qrcode.mjs`: QR code library ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, MIT)

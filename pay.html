@@ -12,7 +12,8 @@ canvas{display:block;width:100%;height:auto;border-radius:26px;margin-bottom:16p
 main .wa{margin-top:12px;width:100%}#say{font-weight:700;margin-top:12px}
 </style></head><body>
 <main class="w">
-<div id="bad" hidden><h1>This payment link does not work</h1><p>Please ask Ruchi Bites to send it again.</p></div>
+<p id="wait" role="status">Loading your payment…</p>
+<div id="bad" hidden><h1 id="badH"></h1><p id="badP"></p></div>
 <div id="good" hidden><canvas id="cv" width="1080" height="1500" role="img"></canvas>
 <a class="wa" id="app">Pay with a UPI app</a>
 <button type="button" class="wa line" id="copyId">Copy UPI ID</button>
