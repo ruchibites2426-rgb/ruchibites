@@ -14,14 +14,24 @@ main{max-width:760px!important;padding-bottom:60px}main a{color:var(--acc)}h1{fo
 form{display:grid;gap:12px;grid-template-columns:1fr}form.two{grid-template-columns:1fr 1fr}
 .btn{display:inline-flex;align-items:center;justify-content:center;font-size:18px;min-height:56px;padding:0 22px;border-radius:99px;font-weight:800;text-decoration:none;background:var(--acc);color:var(--accink)!important}
 .line{background:none;color:var(--ink)!important;border:1.5px solid var(--line)}
-#tabs.tabs{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;max-width:none;margin:0 0 16px;padding:0}.tabs button{font-size:17px;min-height:52px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);font-weight:700}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.o{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;display:grid;gap:8px;overflow-wrap:anywhere}
-.o h2{font-size:26px}.o .t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.o ul{list-style:none;border-block:1px solid var(--line);padding:8px 0}.o li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.o a{display:inline-block;padding:10px 0;font-size:18px;font-weight:700}
-.soft{color:var(--soft);font-size:16.5px}.st{display:inline-block;border:1.5px solid var(--line);border-radius:99px;padding:2px 12px;font-weight:700;font-size:16.5px}.st.new{background:var(--ink);color:var(--bg)}.st.paid{background:#0f7a3f;color:#fff;border-color:#0f7a3f}.amt{font:800 26px/1.2 var(--head)}.warn{color:var(--bad);font-weight:700}
-.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:4px}.acts label{font-weight:600;font-size:16.5px;margin-left:auto}
+#tabs.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:none;margin:0 0 8px;padding:5px;background:var(--card);border-radius:20px;position:sticky;top:8px;z-index:5;box-shadow:0 8px 24px #0006}
+.tabs button{font-size:16.5px;min-height:60px;border-radius:16px;font-weight:700;color:var(--soft);line-height:1.2}.tabs button b{display:block;font-size:19px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grp{font-size:24px;margin:22px 4px 12px}.grp span{color:var(--soft)}
+.o{background:var(--card);border-radius:26px;padding:20px;margin-bottom:18px;display:grid;gap:14px;overflow-wrap:anywhere;box-shadow:0 6px 20px #0003}
+.o .t{display:flex;justify-content:space-between;gap:12px;align-items:center}.o h3{font-size:28px}.amt{font:800 32px/1.1 var(--head);white-space:nowrap;flex:none}.steps+.t{margin-top:6px}
+.due{font-size:19px;font-weight:700;margin-top:-10px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.steps i{height:6px;border-radius:9px;background:var(--line)}.steps .on{background:var(--acc)}.paid .steps .on,.done .steps .on{background:#5fc98a}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tiles>*{display:grid;justify-items:center;align-content:center;gap:4px;min-height:76px;border-radius:18px;background:var(--bg);color:var(--ink)!important;font-size:16px;font-weight:700;text-decoration:none}.tiles svg{width:30px;height:30px;color:var(--acc)}
+.box{background:var(--bg);border-radius:18px;padding:14px 16px}
+.o ul{list-style:none}.o li{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.o li span:last-child{white-space:nowrap}
+.soft{color:var(--soft);font-size:16.5px}.st{border-radius:99px;padding:5px 14px;font-weight:800;font-size:16px;background:var(--line);color:var(--ink)}.st.new{background:var(--acc);color:var(--accink)}.st.asked{background:#f2c66d;color:#2b1d05}.st.paid,.st.done{background:#5fc98a;color:#06230f}
+.warn{background:#5a2a20;color:#ffd9cf;border-radius:16px;padding:12px 16px;font-weight:700}
+.acts{display:grid;gap:10px}.acts .btn{min-height:62px;font-size:20px;border-radius:20px}.acts .line{min-height:56px;font-size:18px}.quiet{background:none;color:var(--bad)!important;min-height:52px!important;font-size:18px!important}
+.o details label{font-weight:600;font-size:16.5px}.o summary{min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--soft);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.o select{width:100%}
+.empty{text-align:center;color:var(--soft);padding:60px 0}
 select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
 .btn:disabled{opacity:.5}
-#qr canvas{display:block;width:min(100%,300px);height:auto;margin:14px auto;border-radius:12px}#qr .btn{width:100%;margin-top:10px}.msg{color:var(--bad);font-weight:700;min-height:1.5em}.msg.good{color:#9fe0b4}#shipL .btn{width:100%;margin-top:10px}#ship .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ship .two .btn{padding:0 8px}
+#qr canvas{display:block;width:min(100%,270px);height:auto;margin:14px auto;border-radius:20px}#qr .btn{width:100%;margin-top:10px}.msg{color:var(--bad);font-weight:700;margin:6px 4px}.msg:empty{margin:0}.msg.good{color:#9fe0b4}#shipL .btn{width:100%;margin-top:10px}#ship .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ship .two .btn{padding:0 8px}
 </style></head><body>
 <main class="w">
 <div class="head"><h1>Orders</h1><button type="button" class="btn line" id="pay" hidden>UPI ID</button></div>
@@ -32,7 +42,7 @@ select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;
 </main>
 <dialog id="qr" aria-labelledby="qrH"><div class="sh"><div class="hd"><h2 id="qrH">Ask for payment</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <p id="qrA" class="soft" style="margin-top:10px"></p><form id="amtF" class="two"><label>Items ₹<input id="amt" type="number" min="1" step="1" inputmode="numeric"></label><label>Delivery charge ₹<input id="del" type="number" min="0" step="1" inputmode="numeric" placeholder="0 if free"></label></form>
-<canvas id="cv" width="640" height="800" role="img" aria-label="Payment QR code"></canvas>
+<canvas id="cv" width="1080" height="1500" role="img" aria-label="Payment QR code"></canvas>
 <p class="msg" id="qrM" role="alert"></p>
 <button type="button" class="btn" id="share">Send QR and amount</button>
 <p class="soft" style="margin-top:12px">Choose WhatsApp, then the chat with <b id="who"></b>, and press send.</p>
