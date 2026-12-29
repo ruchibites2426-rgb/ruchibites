@@ -1,6 +1,6 @@
 // Order page: menu, cart, checkout and saving the order.
-import { firebaseConfig } from './firebase-config.js?v=20261229a';
-import { kmFrom, readArea } from './distance.js?v=20261229a';
+import { firebaseConfig } from './firebase-config.js?v=20261229c';
+import { kmFrom, readArea } from './distance.js?v=20261229c';
 
 const WHATSAPP = '918919874163';
 const $ = (i) => document.getElementById(i);
@@ -18,7 +18,7 @@ try {
   throw x;
 }
 // PIN codes we know near the kitchen, with rough straight-line km; without the file any PIN code is accepted
-const area = await fetch('delivery.json?v=20261229a')
+const area = await fetch('delivery.json?v=20261229c')
   .then(readArea)
   .catch(() => null);
 const groups = menu

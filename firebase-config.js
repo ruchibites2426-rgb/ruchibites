@@ -5,4 +5,8 @@ export const firebaseConfig = {
   authDomain: 'ruchibites-e1618.firebaseapp.com',
   projectId: 'ruchibites-e1618',
   appId: '1:228925584228:web:0ce544f466eb7da8dc0071',
+  messagingSenderId: '228925584228',
 };
+// Public key for phone alerts: Firebase > Project settings > Cloud Messaging > Web Push certificates.
+// While this is empty, the orders page does not offer phone alerts.
+export const alertKey = '';
