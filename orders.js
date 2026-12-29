@@ -14,7 +14,7 @@ let fs,
   pay = null,
   menuPrices = null,
   area = null,
-  tab = 'all',
+  tab = 'todo',
   current = null,
   picture = null,
   unsubscribe = [];
@@ -125,16 +125,41 @@ const change = async (order, fields) => {
     $('appM').textContent = 'That change was not saved. Try again.';
   }
 };
-const itemsOf = (o) => (Array.isArray(o.items) ? o.items : []);
-const needsPrice = (o) => itemsOf(o).some((m) => m.price == null);
-// what the customer pays: the items, as saved or as the owner corrected them, plus delivery
-const amountOf = (o) => (o.amount ?? o.total) + (o.delivery || 0);
-// a customer's browser sends the prices, so compare them with the menu before asking for money
-const differs = (o) =>
-  menuPrices &&
-  o.status === 'new' &&
-  (itemsOf(o).some((m) => (menuPrices.get(m.name) ?? null) !== (m.price ?? null)) ||
-    itemsOf(o).reduce((s, m) => s + (m.price || 0) * m.qty, 0) !== o.total);
+// Everything in an order comes from the customer's browser and can be faked, so prices come from the menu.
+// price is null when the owner has to set it: "price on request", or an item that is not on the menu.
+const itemsOf = (o) =>
+  (Array.isArray(o.items) ? o.items : []).map((m) => {
+    const name = String(m?.name ?? ''),
+      qty = Number.isInteger(m?.qty) && m.qty > 0 && m.qty < 1000 ? m.qty : 0,
+      known = !!menuPrices?.has(name) && qty > 0;
+    return { name, qty, known, price: known ? menuPrices.get(name) : null };
+  });
+const needsPrice = (o) => o.amount == null && itemsOf(o).some((m) => m.price == null);
+const menuTotal = (o) => itemsOf(o).reduce((s, m) => s + (m.price || 0) * m.qty, 0);
+// what the customer pays: the menu total, or what the owner typed, plus delivery
+const amountOf = (o) => (o.amount ?? menuTotal(o)) + (o.delivery || 0);
+// things to look at before asking for money
+function warnings(o) {
+  if (o.status !== 'new') return [];
+  if (!menuPrices) return ['Your menu has not loaded, so prices are not checked. Reload the page.'];
+  const out = [],
+    spot = spotOf(o),
+    pinKm = area?.pins[o.pin]?.[1];
+  const odd = itemsOf(o).filter((m) => !m.known);
+  if (odd.length) out.push(`Not on your menu: ${odd.map((m) => m.name || 'item without a name').join(', ')}.`);
+  if (o.total !== menuTotal(o))
+    out.push(
+      `The order came with ${rs(o.total)}, but your menu makes it ${rs(menuTotal(o))}. Your menu price is used.`,
+    );
+  if (area) {
+    const km = spot ? kmFrom(area, ...spot) : pinKm;
+    if (km == null) out.push('We do not know this PIN code. Check the address.');
+    else if (km > area.maxKm) out.push(`This is more than ${area.maxKm} km away.`);
+    if (spot && pinKm != null && Math.abs(km - pinKm) > 10)
+      out.push('The shared location and the PIN code do not match.');
+  }
+  return out;
+}
 // a shared location sits at the end of the note as [Location lat,lng]
 const LOC = /\s*\[Location (-?\d+\.\d+),(-?\d+\.\d+)\]$/;
 const spotOf = (o) => (o.note || '').match(LOC)?.slice(1).map(Number);
@@ -161,42 +186,94 @@ const day = (d) =>
     .reverse()
     .join('-');
 
+const TABS = { todo: ['new', 'asked', 'paid'], done: ['done'], cancelled: ['cancelled'] };
+const TAB_NAMES = { todo: 'To do', done: 'Delivered', cancelled: 'Cancelled' };
+const GROUPS = { new: 'New orders', asked: 'Waiting for payment', paid: 'Paid, ready to deliver' };
 function draw() {
-  const inTab = (t) => orders.filter((o) => t === 'all' || o.status === t);
-  $('tabs').innerHTML = Object.entries({ all: 'All', ...STATUS })
+  const inTab = (t) => orders.filter((o) => TABS[t].includes(o.status));
+  $('tabs').innerHTML = Object.entries(TAB_NAMES)
     .map(
       ([k, t]) =>
-        `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t} (${inTab(k).length})</button>`,
+        `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t}<b>${inTab(k).length}</b></button>`,
     )
     .join('');
-  $('list').innerHTML = inTab(tab).map(card).join('') || `<p class="soft">No orders here.</p>`;
+  $('list').innerHTML =
+    TABS[tab]
+      .map((s) => {
+        const some = orders.filter((o) => o.status === s);
+        if (!some.length) return '';
+        return (
+          (tab === 'todo' ? `<h2 class="grp">${GROUPS[s]} <span>${some.length}</span></h2>` : '') +
+          some.map(card).join('')
+        );
+      })
+      .join('') ||
+    `<p class="empty">${tab === 'todo' ? 'All done. New orders show up here.' : 'Nothing here yet.'}</p>`;
+}
+const icon = (d) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  call: icon(
+    '<path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
+  ),
+  chat: icon('<path d="M21 11.500a8.500 8.500 0 0 1-12.600 7.400L3 21l2.100-5.400A8.500 8.500 0 1 1 21 11.500z"/>'),
+  map: icon(
+    '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+  ),
+  ship: icon('<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h4l3-8h-3M16 9l2 5M4 11h5"/>'),
+};
+const STEPS = ['new', 'asked', 'paid', 'done'];
+// "Today", "Tomorrow" or the date
+function when(o) {
+  const d = new Date(o.due + 'T00:00'),
+    now = new Date().setHours(0, 0, 0, 0),
+    days = Math.round((d - now) / 864e5);
+  const date = isNaN(d)
+    ? String(o.due)
+    : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const near = { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[days];
+  return (near ? `${near}, ${date}` : date) + (o.time ? `, ${o.time}` : '');
 }
 function card(o) {
-  const ship = '<button type="button" class="btn line" data-do="ship">Book delivery</button>';
-  const main = {
-    new: `<button type="button" class="btn" data-do="ask">Send payment QR</button>${ship}`,
-    asked: `<button type="button" class="btn" data-do="paid">Payment received</button><button type="button" class="btn line" data-do="ask">Show QR again</button>${ship}`,
-    paid: `<button type="button" class="btn" data-do="done">Delivered</button><button type="button" class="btn line" data-do="thanks">Tell customer it is paid</button>${ship}`,
+  const btn = (act, text, kind = '') => `<button type="button" class="btn ${kind}" data-do="${act}">${text}</button>`;
+  const next = {
+    new: btn('ask', 'Send payment QR') + btn('cancel', 'Cancel order', 'quiet'),
+    asked:
+      `<p class="soft">Check that ${rs(amountOf(o))} is in your bank first.</p>` +
+      btn('paid', 'Payment received') +
+      btn('ask', 'Send QR again', 'line') +
+      btn('cancel', 'Cancel order', 'quiet'),
+    paid: btn('done', 'Mark as delivered') + btn('thanks', 'Tell customer it is paid', 'line'),
+    cancelled: btn('back', 'Put back in To do', 'line'),
   }[o.status];
   const placed =
     o.createdAt?.toDate?.().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) || 'just now';
-  return `<article class="o" data-ref="${esc(o.ref)}"><div class="t"><h2>${esc(o.name)}</h2><span class="amt">${needsPrice(o) && o.amount == null ? 'Set price' : rs(amountOf(o))}</span></div>
-<p><span class="st ${esc(o.status)}">${esc(STATUS[o.status])}</span></p>
-<p class="soft">${esc(o.ref)} · placed ${esc(placed)}</p>
-<p><b>Needed ${esc(day(o.due))}${o.time ? ', ' + esc(o.time) : ''}</b><br>${esc(o.address)}, PIN ${esc(o.pin)}</p>
-<p>${esc(distance(o))}. <a href="${esc(roadLink(o))}" target="_blank" rel="noopener">See road distance in Maps</a></p>
-<p><a href="tel:+${phoneOf(o)}">${esc(o.phone)}</a> · <a href="https://wa.me/${phoneOf(o)}" target="_blank" rel="noopener">WhatsApp chat</a></p>
+  const step = STEPS.indexOf(o.status);
+  const tel = phoneOf(o);
+  return `<article class="o ${esc(o.status)}" data-ref="${esc(o.ref)}">
+<div class="t"><span class="st ${esc(o.status)}">${esc(STATUS[o.status])}</span><span class="soft">${esc(o.ref)}</span></div>
+${step < 0 ? '' : `<div class="steps" aria-hidden="true">${STEPS.map((_, k) => `<i class="${k <= step ? 'on' : ''}"></i>`).join('')}</div>`}
+<div class="t"><h3>${esc(o.name)}</h3><span class="amt">${needsPrice(o) ? 'Set price' : rs(amountOf(o))}</span></div>
+<p class="due">${esc(when(o))}</p>
+<div class="tiles"><a href="tel:+${tel}">${ICONS.call}Call</a><a href="https://wa.me/${tel}" target="_blank" rel="noopener">${ICONS.chat}Chat</a><a href="${esc(roadLink(o))}" target="_blank" rel="noopener">${ICONS.map}Map</a><button type="button" data-do="ship">${ICONS.ship}Deliver</button></div>
+<div class="box"><p>${esc(o.address)}, PIN ${esc(o.pin)}</p><p class="soft">${esc(distance(o))}</p></div>
 <ul>${itemsOf(o)
     .map(
       (m) =>
-        `<li><span>${esc(m.qty)} × ${esc(m.name)}</span><span>${m.price == null ? 'Set price' : rs(m.price * m.qty)}</span></li>`,
+        `<li><span><b>${esc(m.qty)} ×</b> ${esc(m.name)}</span><span>${m.price == null ? 'Set price' : rs(m.price * m.qty)}</span></li>`,
     )
-    .join('')}</ul>
-<p>${o.delivery == null ? 'Delivery charge not added yet' : `Delivery charge ${rs(o.delivery)}`}</p>
-${noteOf(o) ? `<p>Note: ${esc(noteOf(o))}</p>` : ''}${differs(o) ? '<p class="warn">The prices in this order are different from your menu. Check the amount.</p>' : ''}
-<div class="acts">${main || ''}<label>Status<select data-status>${Object.entries(STATUS)
+    .join(
+      '',
+    )}<li class="soft"><span>Delivery</span><span>${o.delivery == null ? 'Not added yet' : rs(o.delivery)}</span></li></ul>
+${noteOf(o) ? `<p class="box">Note: ${esc(noteOf(o))}</p>` : ''}${warnings(o)
+    .map((w) => `<p class="warn">${esc(w)}</p>`)
+    .join('')}
+<div class="acts">${next || ''}</div>
+<details><summary>More</summary><p class="soft">Phone ${esc(o.phone)}. Placed ${esc(placed)}.</p><label>Change status<select data-status>${Object.entries(
+    STATUS,
+  )
     .map(([k, t]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${t}</option>`)
-    .join('')}</select></label></div></article>`;
+    .join('')}</select></label></details></article>`;
 }
 const orderAt = (el) => orders.find((o) => o.ref === el.closest('[data-ref]').dataset.ref);
 
@@ -217,6 +294,8 @@ $('list').onclick = (e) => {
   if (act === 'ask') askPayment(o);
   if (act === 'paid') change(o, { status: 'paid', paidAt: fs.serverTimestamp() });
   if (act === 'ship') openShip(o);
+  if (act === 'cancel') change(o, { status: 'cancelled' });
+  if (act === 'back') change(o, { status: 'new' });
   if (act === 'done') change(o, { status: 'done' });
   if (act === 'thanks')
     whatsapp(
@@ -270,7 +349,7 @@ $('ship').addEventListener('click', async (e) => {
 function askPayment(o) {
   current = o;
   if (!pay?.vpa) return openSettings();
-  $('amt').value = needsPrice(o) && o.amount == null ? '' : (o.amount ?? o.total) || '';
+  $('amt').value = needsPrice(o) ? '' : (o.amount ?? menuTotal(o)) || '';
   $('del').value = o.delivery ?? '';
   $('qrA').textContent = `Deliver to: ${o.address}, PIN ${o.pin}. ${distance(o)}.`;
   $('who').textContent = `${o.name}, ${o.phone}`;
@@ -301,26 +380,46 @@ async function drawQr() {
         .join('&'),
   );
   code.make();
-  await document.fonts.ready;
+  // the fonts are drawn on a canvas, so load every weight used first
+  await Promise.all(
+    ['800 60px "Baloo Tammudu 2"', '600 30px Nunito', '700 30px Nunito', '800 30px Nunito'].map((f) =>
+      document.fonts.load(f, '₹A'),
+    ),
+  );
+  if (current.ref !== ref || amount() !== n) return;
   const g = cv.getContext('2d'),
-    count = code.getModuleCount(),
-    size = Math.floor(520 / count),
-    left = (640 - size * count) / 2;
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, 640, 800);
+    W = 1080,
+    text = (s, y, font, color) => {
+      g.font = font;
+      g.fillStyle = color;
+      g.fillText(s, W / 2, y, 900);
+    },
+    panel = (x, y, w, h, r, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.roundRect(x, y, w, h, r);
+      g.fill();
+    };
+  const head = (px) => `800 ${px}px "Baloo Tammudu 2", sans-serif`,
+    body = (weight, px) => `${weight} ${px}px Nunito, sans-serif`;
+  g.fillStyle = '#271a16';
+  g.fillRect(0, 0, W, 1500);
+  g.textAlign = 'center';
+  text('Ruchi Bites', 128, head(84), '#f5e8da');
+  text(`Order ${ref}`, 184, body(600, 36), '#cbb6a6');
+  panel(60, 226, 960, 1090, 56, '#ffffff');
+  const count = code.getModuleCount(),
+    size = Math.floor(720 / count),
+    left = Math.round((W - size * count) / 2);
   g.fillStyle = '#000';
   for (let r = 0; r < count; r++)
-    for (let c = 0; c < count; c++) if (code.isDark(r, c)) g.fillRect(left + c * size, 60 + r * size, size, size);
-  g.textAlign = 'center';
-  g.font = '800 58px "Baloo Tammudu 2", sans-serif';
-  g.fillText(rs(n), 320, 648);
-  g.font = '600 26px Nunito, sans-serif';
-  g.fillText(`Items ${rs(rupees('amt'))} + delivery ${rs(rupees('del'))}`, 320, 686, 600);
-  g.font = '700 28px Nunito, sans-serif';
-  g.fillText(pay.payee, 320, 722, 600);
-  g.fillText(pay.vpa, 320, 756, 600);
-  g.font = '600 24px Nunito, sans-serif';
-  g.fillText('Order ' + ref, 320, 788);
+    for (let c = 0; c < count; c++) if (code.isDark(r, c)) g.fillRect(left + c * size, 290 + r * size, size, size);
+  text(rs(n), 1130, head(124), '#271a16');
+  text(`Items ${rs(rupees('amt'))} + delivery ${rs(rupees('del'))}`, 1182, body(600, 38), '#5d4a40');
+  panel(130, 1212, 820, 74, 37, '#f5e8da');
+  text(pay.vpa, 1261, body(800, 36), '#271a16');
+  text(`Pay ${pay.payee}`, 1384, body(700, 40), '#f5e8da');
+  text('Scan with any UPI app, then send us a screenshot', 1440, body(600, 34), '#cbb6a6');
   $('chat').disabled = false;
   cv.toBlob((blob) => {
     if (current.ref !== ref || amount() !== n) return;

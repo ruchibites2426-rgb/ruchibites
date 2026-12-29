@@ -22,7 +22,7 @@ The point, rounded to about 100 m, goes to OpenStreetMap's free Nominatim servic
 
 ## See orders
 
-Open https://ruchibites2426-rgb.github.io/ruchibites/orders.html and sign in. Send the payment QR code, then mark the order paid once the money is in your bank.
+Open https://ruchibites2426-rgb.github.io/ruchibites/orders.html and sign in. The amount always comes from `menu.json`, not from what the customer's browser sent, and the page warns when the two differ. Send the payment QR code, then mark the order paid once the money is in your bank.
 
 Orders are saved in Firebase (Cloud Firestore, free Spark plan). `firebase-config.js` says which project, and `firestore.rules` holds the rules to paste in Firebase. If the config is `null`, customers can only send the order on WhatsApp.
 
