@@ -21,7 +21,7 @@ form{display:grid;gap:12px;grid-template-columns:1fr}form.two{grid-template-colu
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:4px}.acts label{font-weight:600;font-size:16.5px;margin-left:auto}
 select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
 .btn:disabled{opacity:.5}
-#qr canvas{display:block;width:min(100%,300px);height:auto;margin:14px auto;border-radius:12px}#qr .btn{width:100%;margin-top:10px}.msg{color:var(--bad);font-weight:700;min-height:1.5em}.msg.good{color:#9fe0b4}
+#qr canvas{display:block;width:min(100%,300px);height:auto;margin:14px auto;border-radius:12px}#qr .btn{width:100%;margin-top:10px}.msg{color:var(--bad);font-weight:700;min-height:1.5em}.msg.good{color:#9fe0b4}#shipL .btn{width:100%;margin-top:10px}#ship .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ship .two .btn{padding:0 8px}
 </style></head><body>
 <main class="w">
 <div class="head"><h1>Orders</h1><button type="button" class="btn line" id="pay" hidden>UPI ID</button></div>
@@ -38,6 +38,12 @@ select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;
 <p class="soft" style="margin-top:12px">Choose WhatsApp, then the chat with <b id="who"></b>, and press send.</p>
 <p class="soft" style="margin-top:16px">Is this customer not in your WhatsApp yet? Press this first and send the message. Then come back and send the QR.</p>
 <button type="button" class="btn line" id="chat">Message this customer first</button></div></dialog>
+<dialog id="ship" aria-labelledby="shipH"><div class="sh"><div class="hd"><h2 id="shipH">Book delivery</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+<p style="margin-top:10px"><b id="shipA"></b></p><p class="soft" id="shipD"></p><p id="shipP"></p>
+<p class="msg good" id="shipM" role="status"></p>
+<div class="two"><button type="button" class="btn line" data-copy="shipA">Copy address</button><button type="button" class="btn line" id="shipN" data-text="">Copy phone</button></div>
+<div id="shipL"></div>
+<p class="soft" style="margin-top:12px">Each button copies the address and opens the app or its Play Store page. If the Play Store opens, press Open. Then paste the address and check the price before you book.</p></div></dialog>
 <dialog id="set" aria-labelledby="setH"><div class="sh"><div class="hd"><h2 id="setH">Your UPI ID</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <form id="setF"><p class="soft">Payment QR codes use this. Check it carefully, because the money goes to this ID.</p><label>UPI ID<input id="vpa" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="name@bank" required></label><label>Name shown to customers<input id="payee" maxlength="50" required></label><p class="msg" id="setM" role="alert"></p><button class="btn">Save</button></form></div></dialog>
 <script type="module" src="orders.js"></script>

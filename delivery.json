@@ -1,5 +1,7 @@
 {
   "from": "Boduppal",
+  "lat": 17.4139,
+  "lng": 78.5783,
   "maxKm": 20,
   "pins": {
     "500001": ["Abids", 11],

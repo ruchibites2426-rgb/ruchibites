@@ -1,5 +1,6 @@
 // Order page: menu, cart, checkout and saving the order.
 import { firebaseConfig } from './firebase-config.js';
+import { kmFrom } from './distance.js';
 
 const WHATSAPP = '918919874163';
 const $ = (i) => document.getElementById(i);
@@ -63,10 +64,11 @@ document.body.insertAdjacentHTML(
 <form id="f" novalidate>
 <label>Name<input id="name" maxlength="100" autocomplete="name"></label><label>WhatsApp number<input id="phone" type="tel" maxlength="25" autocomplete="tel"></label>
 <label>Needed on<input id="due" type="date"></label><label>Time<input id="time" type="time"></label>
+<div class="full" id="locBox" hidden><button type="button" class="wa line" id="loc">Use my location</button><p class="nt" id="locN">Press this only if you are at the delivery place now. OpenStreetMap turns the area into an address.</p><p id="locM" role="status"></p><button type="button" id="locX" hidden>Remove location</button></div>
 <label class="full">Delivery address<textarea id="address" rows="3" maxlength="500" autocomplete="street-address" placeholder="House number, street, area and a landmark"></textarea></label>
 <label class="full">PIN code<input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="500092" aria-describedby="pinM"></label>
 <p class="full" id="pinM" role="status"></p>
-<label class="full">Note<textarea id="memo" rows="2" maxlength="500" placeholder="Less spicy, changes to items…"></textarea></label></form>
+<label class="full">Note<textarea id="memo" rows="2" maxlength="400" placeholder="Less spicy, changes to items…"></textarea></label></form>
 <p id="tot"></p><p class="nt" id="ask"></p><p class="nt">We deliver ${area ? `within ${area.maxKm} km of ${area.from}` : 'to your address'}. The delivery charge depends on the distance, and we send the full amount and a payment QR code to your WhatsApp.${firebaseConfig ? ' We save your name, phone and address only to handle your order.' : ''}</p>
 <p id="err" role="alert"></p><button type="button" class="wa" id="go">Place order</button><p id="alt" hidden><a class="wa line" id="again" target="_blank" rel="noopener">Send the order on WhatsApp</a></p></div></dialog>
 <dialog id="ok" aria-labelledby="okH"><div class="sh"><div class="hd"><h2 id="okH">Order received</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p>Thank you! Your order number is <b id="okR"></b>.</p><p>We will check your address and send the full amount and a payment QR code to <b id="okP"></b> on WhatsApp.</p><button type="button" class="wa" data-close>Done</button></div></dialog>`,
@@ -74,7 +76,7 @@ document.body.insertAdjacentHTML(
 $('foot').innerHTML =
   `<div class="foot"><h2>Ruchi Bites</h2><p>Boduppal and Kukatpally, Hyderabad</p><p>Pick your items, place your order, and pay by UPI with the QR code we send you.</p>
 <p><a href="https://www.instagram.com/ruchibites_hyd" target="_blank" rel="noopener">Instagram @ruchibites_hyd</a></p>
-<p class="cr">Alpaharam picture combines our illustration with modified photos by <a href="https://commons.wikimedia.org/wiki/File:South_Indian_Breakast_Idli_Vada_Sambar_Chutney.JPG" target="_blank" rel="noopener">Saind147</a> and Vis M (<a href="https://commons.wikimedia.org/wiki/File:Upma_of_Kerala.jpg" target="_blank" rel="noopener">upma</a>, <a href="https://commons.wikimedia.org/wiki/File:Poori_set.jpg" target="_blank" rel="noopener">poori</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p><p class="cr">Owner: <a href="orders.html">see orders</a> or <a href="edit.html">edit menu</a></p></div>`;
+<p class="cr">Alpaharam picture combines our illustration with modified photos by <a href="https://commons.wikimedia.org/wiki/File:South_Indian_Breakast_Idli_Vada_Sambar_Chutney.JPG" target="_blank" rel="noopener">Saind147</a> and Vis M (<a href="https://commons.wikimedia.org/wiki/File:Upma_of_Kerala.jpg" target="_blank" rel="noopener">upma</a>, <a href="https://commons.wikimedia.org/wiki/File:Poori_set.jpg" target="_blank" rel="noopener">poori</a>), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p><p class="cr">Address search: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p><p class="cr">Owner: <a href="orders.html">see orders</a> or <a href="edit.html">edit menu</a></p></div>`;
 
 const d0 = new Date(),
   today = [d0.getFullYear(), String(d0.getMonth() + 1).padStart(2, '0'), String(d0.getDate()).padStart(2, '0')].join(
@@ -97,6 +99,7 @@ function msg() {
   ];
   if (val('time')) L.push('Time: ' + val('time'));
   L.push('Delivery address: ' + val('address') + ', PIN ' + val('pin'));
+  if (spot) L.push(`Location: https://www.google.com/maps?q=${spot.at}`);
   L.push('Items:');
   all.forEach(
     (m, i) => cart[i] && L.push(`- ${cart[i]} x ${m.n} = ${m.p == null ? 'price to confirm' : rs(m.p * cart[i])}`),
@@ -128,7 +131,7 @@ async function saveOrder() {
       : [],
   );
   // an earlier try may have been saved without us hearing back, so a changed order needs its own number
-  const now = JSON.stringify([items, ...['name', 'phone', 'due', 'time', 'address', 'pin', 'memo'].map(val)]);
+  const now = JSON.stringify([items, ...['name', 'phone', 'due', 'time', 'address', 'pin', 'memo'].map(val), spot?.at]);
   if (lastTry && lastTry !== now) ref = newRef();
   lastTry = now;
   const base = `projects/${firebaseConfig.projectId}/databases/(default)/documents`;
@@ -144,7 +147,8 @@ async function saveOrder() {
             time: text(val('time')),
             address: text(val('address')),
             pin: text(val('pin')),
-            note: text(val('memo')),
+            // the owner's page reads the location back from the end of the note
+            note: text(val('memo') + (spot ? `\n[Location ${spot.at}]` : '')),
             items: { arrayValue: { values: items } },
             total: int(total()),
             status: text('new'),
@@ -179,6 +183,9 @@ function pinProblem() {
   if (!area) return '';
   const [place, km] = area.pins[pin] || [];
   const limit = `We deliver only within ${area.maxKm} km of ${area.from}.`;
+  // a shared location is exact, so the PIN code only has to agree with it roughly
+  if (spot && (place ? Math.abs(km - spot.km) <= 10 : /^50[01]/.test(pin))) return '';
+  if (spot) return `PIN code ${pin} does not match your location. Check it, or remove the location.`;
   if (!place)
     return /^50[01]/.test(pin)
       ? `We do not know PIN code ${pin}. Please check it. ${limit}`
@@ -200,13 +207,87 @@ const mobile = () =>
   val('phone')
     .replace(/\D/g, '')
     .match(/^(?:0|91)?([6-9]\d{9})$/)?.[1];
+// the customer's shared location: { at: 'lat,lng', km }
+let spot = null,
+  filled = '';
+const far = () =>
+  spot && spot.km > area.maxKm
+    ? `This location is about ${Math.round(spot.km)} km away. We deliver only within ${area.maxKm} km of ${area.from}.`
+    : '';
+function drawSpot(text) {
+  $('locM').textContent =
+    text ?? (spot ? far() || `Location added, about ${Math.max(1, Math.round(spot.km))} km from ${area.from}.` : '');
+  $('locM').className = spot && !far() ? 'yes' : 'no';
+  $('locX').hidden = !spot;
+  $('loc').textContent = spot ? 'Use my location again' : 'Use my location';
+}
+function clearSpot() {
+  spot = null;
+  drawSpot();
+}
+async function findMe() {
+  $('loc').disabled = true;
+  $('loc').textContent = 'Finding you…';
+  try {
+    const { coords } = await new Promise((ok, no) =>
+      navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }),
+    );
+    if (coords.accuracy > 500) {
+      spot = null;
+      return drawSpot('Your phone gave only a rough location. Turn on GPS and try again, or type the address.');
+    }
+    spot = {
+      at: `${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`,
+      km: kmFrom(area, coords.latitude, coords.longitude),
+    };
+    drawSpot();
+    if (!far()) await fillAddress(coords);
+  } catch (x) {
+    drawSpot(
+      x.code === 1
+        ? 'Location is not allowed for this page. Type the address instead.'
+        : 'We could not find your location. Type the address instead.',
+    );
+  } finally {
+    $('loc').disabled = false;
+    if (!spot) $('loc').textContent = 'Use my location';
+    draw();
+  }
+}
+// OpenStreetMap gets the point rounded to about 100 m, once per press; the customer adds the house number
+async function fillAddress({ latitude, longitude }) {
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=${latitude.toFixed(3)}&lon=${longitude.toFixed(3)}`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    if (!r.ok) return;
+    const a = (await r.json()).address || {};
+    const parts = [a.road, a.neighbourhood, a.suburb || a.village || a.town, a.city].filter(Boolean);
+    if (parts.length && (!val('address') || val('address') === filled)) {
+      filled = [...new Set(parts)].join(', ');
+      $('address').value = filled;
+      drawSpot($('locM').textContent + ' Now add your house number and a landmark to the address.');
+    }
+    const pin = area.pins[a.postcode];
+    if (!val('pin') && pin && Math.abs(pin[1] - spot.km) <= 10) $('pin').value = a.postcode;
+  } catch {} // the customer can type the address
+}
+$('locBox').hidden = !(area && navigator.geolocation);
+$('loc').onclick = findMe;
+$('locX').onclick = () => {
+  clearSpot();
+  draw();
+};
 function missing() {
   if (!count()) return 'Choose at least one item.';
   if (!val('name')) return 'Add your name.';
   if (!mobile()) return 'Check your WhatsApp number. It needs 10 digits.';
   if (!val('due')) return 'Choose the day you need it.';
   if (val('due') < today) return 'Choose today or a later day.';
+  if (far()) return far();
   if (val('address').length < 10) return 'Add your full delivery address.';
+  if (filled && val('address') === filled) return 'Add your house number and a landmark to the address.';
   return pinProblem();
 }
 const save = () => {
@@ -324,6 +405,7 @@ $('go').onclick = async () => {
     ref = newRef();
     lastTry = '';
     $('memo').value = '';
+    clearSpot();
     draw();
     $('dlg').close();
     $('ok').showModal();
