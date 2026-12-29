@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@600;700;800&family=Newsreader:ital,wght@1,400;1,500&family=Nunito:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261229f">
+<link rel="stylesheet" href="style.css?v=20261229g">
 <style>
 main{max-width:760px!important;padding-bottom:60px}main a{color:var(--acc)}h1{font-size:40px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}
@@ -31,6 +31,7 @@ form{display:grid;gap:12px;grid-template-columns:1fr}form.two{grid-template-colu
 .empty{text-align:center;color:var(--soft);padding:60px 0}
 select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
 .btn:disabled{opacity:.5}
+#shipOB,#shipCB{width:100%;margin-top:14px}#shipO{margin-top:10px}#shipC dt{color:var(--soft);font-size:16px;margin-top:10px}#shipC dd{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere;user-select:text}
 #shipL .btn{width:100%;margin-top:10px}#ship .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ship .two .btn{padding:0 8px}.cp{display:flex;align-items:center;gap:8px;min-height:48px;margin-top:6px;color:var(--acc);font-size:17px;font-weight:700}.cp svg{width:24px;height:24px}
 #qr canvas{display:block;width:min(100%,270px);height:auto;margin:14px auto;border-radius:20px}#qr .btn{width:100%;margin-top:10px}.msg{color:var(--bad);font-weight:700;margin:6px 4px}.msg:empty{margin:0}.msg.good{color:#9fe0b4}
 </style></head><body>
@@ -53,8 +54,10 @@ select{display:block;font:inherit;font-size:18px;min-height:54px;margin-top:4px;
 <p class="msg good" id="shipM" role="status"></p>
 <div class="two"><button type="button" class="btn line" data-copy="shipA">Copy address</button><button type="button" class="btn line" id="shipN" data-text="">Copy phone</button></div>
 <div id="shipL"></div>
-<p class="soft" style="margin-top:12px">Each button copies the address and opens the app or its Play Store page. If the Play Store opens, press Open. Then paste the address and check the price before you book.</p></div></dialog>
+<p class="soft" style="margin-top:12px">Each button copies the address and opens the app or its Play Store page. If the Play Store opens, press Open. Then paste the address and check the price before you book.</p>
+<button type="button" class="btn" id="shipOB" aria-expanded="false" aria-controls="shipO">Other courier</button>
+<div id="shipO" class="box" hidden><p class="soft">For DTDC, India Post or any other courier. Copy this and give it to them.</p><dl id="shipC"></dl><button type="button" class="btn" id="shipCB" data-text="">Copy all</button></div></div></dialog>
 <dialog id="set" aria-labelledby="setH"><div class="sh"><div class="hd"><h2 id="setH">Your UPI ID</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
 <form id="setF"><p class="soft">Payment QR codes use this. Check it carefully, because the money goes to this ID.</p><label>UPI ID<input id="vpa" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="name@bank" required></label><label>Name shown to customers<input id="payee" maxlength="50" required></label><p class="msg" id="setM" role="alert"></p><button class="btn">Save</button></form></div></dialog>
-<script type="module" src="orders.js?v=20261229f"></script>
+<script type="module" src="orders.js?v=20261229g"></script>
 </body></html>

@@ -1,8 +1,8 @@
 // Owner's orders page: sign in, see orders as they arrive, send a payment QR code and mark orders paid.
-import { firebaseConfig } from './firebase-config.js?v=20261229f';
-import { setUpAlerts } from './alerts.js?v=20261229f';
-import { drawCard } from './qrcard.js?v=20261229f';
-import { kmFrom, readArea } from './distance.js?v=20261229f';
+import { firebaseConfig } from './firebase-config.js?v=20261229g';
+import { setUpAlerts } from './alerts.js?v=20261229g';
+import { drawCard } from './qrcard.js?v=20261229g';
+import { kmFrom, readArea } from './distance.js?v=20261229g';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => '&#' + x.charCodeAt(0) + ';');
@@ -109,7 +109,7 @@ async function listen() {
     ),
     fs.onSnapshot(fs.doc(db, 'settings', 'pay'), (s) => (pay = s.data() || null), failed),
   ];
-  fetch('delivery.json?v=20261229f')
+  fetch('delivery.json?v=20261229g')
     .then(readArea)
     .then((a) => ((area = a), draw()))
     .catch(() => {});
@@ -347,16 +347,45 @@ function openShip(o) {
     )
     .join('');
   $('shipN').dataset.text = '+' + phoneOf(o);
+  // everything a courier writes on the parcel
+  const parcel = [
+    ['Name', o.name],
+    ['Phone', '+' + phoneOf(o)],
+    ['Address', o.address],
+    ['PIN code', o.pin],
+    [
+      'Items',
+      itemsOf(o)
+        .map((m) => `${m.qty} × ${m.name}`)
+        .join(', '),
+    ],
+    ['Order', o.ref],
+  ];
+  $('shipC').innerHTML = parcel.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  $('shipCB').dataset.text = parcel.map(([k, v]) => `${k}: ${v}`).join('\n');
+  $('shipO').hidden = true;
+  $('shipOB').setAttribute('aria-expanded', false);
   $('ship').showModal();
 }
+$('shipOB').onclick = () => {
+  $('shipO').hidden = !$('shipO').hidden;
+  $('shipOB').setAttribute('aria-expanded', !$('shipO').hidden);
+  if (!$('shipO').hidden) $('shipO').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
 $('ship').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copy],[data-text]');
   if (!b) return;
   const text = b.dataset.text || $('shipA').textContent;
   try {
     await navigator.clipboard.writeText(text);
+    if (b === $('shipCB')) {
+      b.textContent = 'Copied';
+      setTimeout(() => (b.textContent = 'Copy all'), 2500);
+      return;
+    }
     $('shipM').textContent = b.dataset.text ? 'Phone number copied.' : 'Address copied. Paste it as the drop place.';
   } catch {
+    if (b === $('shipCB')) b.textContent = 'Copying did not work';
     $('shipM').textContent = 'Copying did not work. Press and hold the text above to copy it.';
   }
 });
