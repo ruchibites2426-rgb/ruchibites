@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// Paste this in Firebase: Firestore > Rules, then press Publish.
+// Put the owner's sign-in email in place of OWNER_EMAIL.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() {
+      return request.auth != null && request.auth.token.email == 'OWNER_EMAIL';
+    }
+    function text(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // Customers can only add a new order. Only the owner can see or change orders.
+    match /orders/{ref} {
+      allow read, update, delete: if owner();
+      allow create: if ref.matches('^RB-[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'due', 'time', 'branch', 'how', 'address', 'note', 'items', 'total', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'phone', 'due', 'branch', 'how', 'items', 'total', 'status', 'createdAt'])
+        && text(request.resource.data.name, 100) && request.resource.data.name.size() > 0
+        && text(request.resource.data.phone, 25) && request.resource.data.phone.size() >= 10
+        && text(request.resource.data.due, 10)
+        && text(request.resource.data.get('time', ''), 5)
+        && request.resource.data.branch in ['Boduppal', 'Kukatpally']
+        && request.resource.data.how in ['Pickup', 'Delivery']
+        && text(request.resource.data.get('address', ''), 500)
+        && text(request.resource.data.get('note', ''), 500)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100
+        && request.resource.data.total is int && request.resource.data.total >= 0
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // The owner's UPI ID.
+    match /settings/{name} {
+      allow read, write: if owner();
+    }
+  }
+}
